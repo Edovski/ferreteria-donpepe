@@ -1,6 +1,8 @@
 package pe.utp.ferreteria.factory;
 
 import pe.utp.ferreteria.config.ConexionBD;
+import pe.utp.ferreteria.dao.UsuarioDAO;
+import pe.utp.ferreteria.dao.impl.UsuarioDAOImpl;
 
 /**
  * Patrón FACTORY METHOD: es la ÚNICA clase que conoce las implementaciones de los DAO (dao.impl).
@@ -32,5 +34,12 @@ public final class DAOFactory {
     /** Tipo de base de datos con el que trabaja la fábrica (útil para mostrarlo o probarlo). */
     public static String getTipoBD() {
         return TIPO_BD;
+    }
+
+    public static UsuarioDAO crearUsuarioDAO() {
+        return switch (TIPO_BD) {
+            case "mysql" -> new UsuarioDAOImpl();
+            default -> throw new IllegalArgumentException("Base de datos no soportada: " + TIPO_BD);
+        };
     }
 }

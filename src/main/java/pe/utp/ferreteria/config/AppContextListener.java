@@ -1,9 +1,15 @@
 package pe.utp.ferreteria.config;
 
+import com.mysql.cj.jdbc.AbandonedConnectionCleanupThread;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import java.math.BigDecimal;
+import java.sql.Driver;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.Collections;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -26,5 +32,24 @@ public class AppContextListener implements ServletContextListener {
         contexto.setAttribute("serieComprobante", contexto.getInitParameter("comprobante.serie"));
 
         LOG.info("Aplicación iniciada: " + contexto.getAttribute("nombreEmpresa"));
+    }
+
+    /**
+     * Al detener o redesplegar la aplicación: libera el driver de MySQL y su hilo de limpieza,
+     * para que Tomcat no avise de fugas de memoria.
+     */
+    @Override
+    public void contextDestroyed(ServletContextEvent evento) {
+        ClassLoader cargadorApp = Thread.currentThread().getContextClassLoader();
+        for (Driver driver : Collections.list(DriverManager.getDrivers())) {
+            if (driver.getClass().getClassLoader() == cargadorApp) {
+                try {
+                    DriverManager.deregisterDriver(driver);
+                } catch (SQLException e) {
+                    LOG.log(Level.WARNING, "No se pudo liberar el driver " + driver, e);
+                }
+            }
+        }
+        AbandonedConnectionCleanupThread.checkedShutdown();
     }
 }
