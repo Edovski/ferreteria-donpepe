@@ -1,0 +1,30 @@
+<%-- Mensajes flash (atributos de SESIÓN que se muestran una sola vez) y error de formulario
+     (atributo de REQUEST "error"). Se ven como alertas Bootstrap; si SweetAlert carga, app.js las
+     muestra como ventana emergente (atributo data-flash). <c:out> escapa el texto (evita XSS). --%>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:if test="${not empty sessionScope.mensajeExito}">
+    <div class="alert alert-success" role="alert" data-flash="success"
+         data-texto="<c:out value='${sessionScope.mensajeExito}'/>">
+        <i class="bi bi-check-circle"></i> <c:out value="${sessionScope.mensajeExito}"/>
+    </div>
+    <c:remove var="mensajeExito" scope="session"/>
+</c:if>
+<c:if test="${not empty sessionScope.mensajeError}">
+    <div class="alert alert-danger" role="alert" data-flash="error"
+         data-texto="<c:out value='${sessionScope.mensajeError}'/>">
+        <i class="bi bi-x-circle"></i> <c:out value="${sessionScope.mensajeError}"/>
+    </div>
+    <c:remove var="mensajeError" scope="session"/>
+</c:if>
+<c:if test="${not empty sessionScope.mensajeAviso}">
+    <div class="alert alert-warning" role="alert" data-flash="warning"
+         data-texto="<c:out value='${sessionScope.mensajeAviso}'/>">
+        <i class="bi bi-exclamation-triangle"></i> <c:out value="${sessionScope.mensajeAviso}"/>
+    </div>
+    <c:remove var="mensajeAviso" scope="session"/>
+</c:if>
+<c:if test="${not empty requestScope.error}">
+    <div class="alert alert-danger" role="alert">
+        <i class="bi bi-x-circle"></i> <c:out value="${requestScope.error}"/>
+    </div>
+</c:if>

@@ -1,0 +1,7 @@
+# Copie este archivo como db.properties (en esta misma carpeta) y ponga su clave de MySQL.
+# db.properties NO se sube a GitHub (está en .gitignore).
+db.url=jdbc:mysql://localhost:3306/ferreteria_donpepe?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Lima&characterEncoding=UTF-8
+db.usuario=root
+db.clave=CAMBIAR_POR_TU_CLAVE
+# Tipo de base de datos que usa DAOFactory para elegir las implementaciones DAO (Factory Method)
+db.tipo=mysql
