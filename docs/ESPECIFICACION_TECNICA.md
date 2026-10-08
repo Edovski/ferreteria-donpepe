@@ -424,7 +424,7 @@ POJOs con constructor vacío, getters y setters (para que EL los lea como `${pro
 | `UsuarioDTO` | `idUsuario` int, `nombres`, `apellidos`, `username`, `idRol` int, `nombreRol`, `estado`, `fechaRegistro` | `getNombreCompleto()`, `isAdministrador()`, `isEncargadoInventario()`, `isVendedor()` (para usar en EL: `${sessionScope.usuarioLogueado.vendedor}`), `isActivo()`, `getFechaTexto()` |
 | `RolDTO` | `idRol` int, `nombre`, `descripcion` | — (llena el `<select>` de rol en el formulario de usuarios) |
 | `CategoriaDTO` | `idCategoria`, `nombre`, `descripcion`, `estado` | `isActiva()` |
-| `ProductoDTO` | `idProducto`, `codigo`, `nombre`, `idCategoria`, `nombreCategoria`, `marca`, `unidadMedida`, `precioCompra`, `precioVenta`, `stock` int, `stockMinimo` int, `estado`, `fechaRegistro` | `isStockBajo()` → `stock <= stockMinimo`; `isActivo()` |
+| `ProductoDTO` | `idProducto`, `codigo`, `nombre`, `idCategoria`, `nombreCategoria`, `marca`, `unidadMedida`, `precioCompra`, `precioVenta`, `stock` Integer, `stockMinimo` Integer (Integer y no int: así un campo vacío llega como null y se valida RN02), `estado`, `fechaRegistro` | `isStockBajo()` → `stock <= stockMinimo`; `isActivo()` |
 | `ClienteDTO` | `idCliente`, `tipoDocumento`, `numeroDocumento`, `nombre`, `telefono` | — |
 | `DetalleVentaDTO` | `idDetalleVenta`, `idVenta`, `idProducto`, `codigoProducto`, `nombreProducto`, `cantidad` int, `precioUnitario`, `subtotal` | `recalcularSubtotal()` → `precioUnitario × cantidad` |
 | `VentaDTO` | `idVenta`, `numeroComprobante`, `idCliente`, `nombreCliente`, `documentoCliente`, `idUsuario`, `nombreVendedor`, `fecha`, `subtotal`, `igv`, `total`, `estado`, `List<DetalleVentaDTO> detalles` | — |
@@ -690,7 +690,7 @@ Mensajes flash (atributos de sesión que la JSP muestra una vez y borra con `<c:
 `mensajeExito`, `mensajeError`, `mensajeAviso`.
 Errores de validación de formulario: atributo de **request** `error` + se reenvía (forward) el formulario con los datos escritos.
 
-Clase de apoyo `ParametroUtil`: `texto(req, nombre)` (trim, null si vacío), `entero(req, nombre, porDefecto)`,
+Clase de apoyo `ParametroUtil`: `texto(req, nombre)` (trim, null si vacío), `entero(req, nombre, porDefecto)`, `enteroOpcional(req, nombre)` (Integer o null),
 `decimal(req, nombre)` (BigDecimal o null), `fecha(req, nombre, porDefecto)`.
 
 | URL | Método | `accion` | Qué hace | Vista / destino | Roles |
