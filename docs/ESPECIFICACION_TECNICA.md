@@ -349,6 +349,7 @@ Debe contener:
   - `empresa.ruc` = `20123456789`
   - `igv.tasa` = `0.18`
   - `comprobante.serie` = `B001`
+  - `jakarta.servlet.jsp.jstl.fmt.locale` = `es_PE` (JSTL `fmt` formatea fechas y soles igual en todos los navegadores)
 - **Filtros declarados aquí (no con anotación) para garantizar el orden**:
   1. `CodificacionFilter` → `/*`
   2. `AutenticacionFilter` → `/*`
@@ -586,8 +587,8 @@ UsuarioDTO iniciarSesion(String username, String password) throws ReglaNegocioEx
 List<UsuarioDTO> listarUsuarios();
 List<RolDTO> listarRoles();
 UsuarioDTO obtenerUsuario(int id) throws ReglaNegocioException;
-void guardarUsuario(UsuarioDTO u, String clave, String claveRepetida) throws ReglaNegocioException;
-    // idUsuario 0 = registrar (clave obligatoria); si no = actualizar (clave vacía = no se cambia)
+int guardarUsuario(UsuarioDTO u, String clave, String claveRepetida) throws ReglaNegocioException;
+    // idUsuario 0 = registrar (clave obligatoria); si no = actualizar (clave vacía = no se cambia). Devuelve el id
 void cambiarEstadoUsuario(int id, String estado, int idUsuarioLogueado) throws ReglaNegocioException;
 ```
 Validaciones (código `USU`):
