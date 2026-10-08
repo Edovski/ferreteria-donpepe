@@ -1,11 +1,15 @@
 package pe.utp.ferreteria.facade.impl;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import pe.utp.ferreteria.dao.CategoriaDAO;
+import pe.utp.ferreteria.dao.ProductoDAO;
 import pe.utp.ferreteria.dto.CategoriaDTO;
+import pe.utp.ferreteria.dto.ProductoDTO;
 import pe.utp.ferreteria.facade.InventarioFacade;
 import pe.utp.ferreteria.factory.DAOFactory;
 import pe.utp.ferreteria.util.ReglaNegocioException;
@@ -18,7 +22,11 @@ public class InventarioFacadeImpl implements InventarioFacade {
 
     private static final Logger LOG = Logger.getLogger(InventarioFacadeImpl.class.getName());
 
+    /** Máximo que cabe en DECIMAL(10,2). */
+    private static final BigDecimal PRECIO_MAXIMO = new BigDecimal("99999999.99");
+
     private final CategoriaDAO categoriaDAO = DAOFactory.crearCategoriaDAO();
+    private final ProductoDAO productoDAO = DAOFactory.crearProductoDAO();
 
     // ---------------------------------------------------------------- Categorías
 
@@ -85,6 +93,97 @@ public class InventarioFacadeImpl implements InventarioFacade {
         } catch (SQLException e) {
             throw errorBD("cambiar el estado de la categoría " + id, e);
         }
+    }
+
+    // ---------------------------------------------------------------- Productos
+
+    @Override
+    public List<ProductoDTO> listarProductos(String filtro) {
+        try {
+            return productoDAO.listar(filtro, false);
+        } catch (SQLException e) {
+            throw errorBD("listar productos", e);
+        }
+    }
+
+    @Override
+    public ProductoDTO obtenerProducto(int id) throws ReglaNegocioException {
+        try {
+            return productoDAO.buscarPorId(id)
+                    .orElseThrow(() -> new ReglaNegocioException("PRD", "El producto no existe."));
+        } catch (SQLException e) {
+            throw errorBD("buscar el producto " + id, e);
+        }
+    }
+
+    @Override
+    public void guardarProducto(ProductoDTO p) throws ReglaNegocioException {
+        // RN02: datos obligatorios
+        if (vacio(p.getCodigo()) || vacio(p.getNombre()) || p.getIdCategoria() <= 0
+                || p.getPrecioCompra() == null || p.getPrecioVenta() == null || p.getStock() == null) {
+            throw new ReglaNegocioException("RN02", "Complete todos los campos obligatorios.");
+        }
+        p.setCodigo(p.getCodigo().trim().toUpperCase());
+        p.setUnidadMedida(vacio(p.getUnidadMedida()) ? "UNIDAD" : p.getUnidadMedida().trim().toUpperCase());
+        if (p.getStockMinimo() == null) {
+            p.setStockMinimo(0);
+        }
+        if (p.getCodigo().length() > 20 || p.getNombre().length() > 120
+                || (p.getMarca() != null && p.getMarca().length() > 60) || p.getUnidadMedida().length() > 20) {
+            throw new ReglaNegocioException("RN02",
+                    "Revise el largo de los campos: código 20, nombre 120, marca 60 y unidad 20 caracteres.");
+        }
+        boolean esNuevo = p.getIdProducto() == 0;
+        try {
+            // RN01: código único
+            if (productoDAO.existeCodigo(p.getCodigo(), esNuevo ? null : p.getIdProducto())) {
+                throw new ReglaNegocioException("RN01", "Ya existe un producto con el código " + p.getCodigo() + ".");
+            }
+            // RN11: precios válidos (dinero con 2 decimales, redondeo HALF_UP)
+            p.setPrecioCompra(p.getPrecioCompra().setScale(2, RoundingMode.HALF_UP));
+            p.setPrecioVenta(p.getPrecioVenta().setScale(2, RoundingMode.HALF_UP));
+            if (p.getPrecioCompra().signum() <= 0 || p.getPrecioVenta().signum() <= 0) {
+                throw new ReglaNegocioException("RN11", "Los precios deben ser mayores que cero.");
+            }
+            if (p.getPrecioCompra().compareTo(PRECIO_MAXIMO) > 0 || p.getPrecioVenta().compareTo(PRECIO_MAXIMO) > 0) {
+                throw new ReglaNegocioException("RN11", "El precio es demasiado grande.");
+            }
+            // RN03: stock no negativo
+            if (p.getStock() < 0 || p.getStockMinimo() < 0) {
+                throw new ReglaNegocioException("RN03", "El stock no puede ser negativo.");
+            }
+            // La categoría debe existir y estar activa
+            CategoriaDTO categoria = categoriaDAO.buscarPorId(p.getIdCategoria()).orElse(null);
+            if (categoria == null || !categoria.isActiva()) {
+                throw new ReglaNegocioException("CAT", "Seleccione una categoría válida.");
+            }
+
+            if (esNuevo) {
+                p.setIdProducto(productoDAO.insertar(p));
+            } else {
+                obtenerProducto(p.getIdProducto());   // comprueba que exista
+                productoDAO.actualizar(p);
+            }
+        } catch (SQLException e) {
+            throw errorBD("guardar el producto " + p.getCodigo(), e);
+        }
+    }
+
+    @Override
+    public void darDeBajaProducto(int id) throws ReglaNegocioException {
+        ProductoDTO producto = obtenerProducto(id);
+        if (!producto.isActivo()) {
+            throw new ReglaNegocioException("PRD", "El producto ya está dado de baja.");
+        }
+        try {
+            productoDAO.darDeBaja(id);
+        } catch (SQLException e) {
+            throw errorBD("dar de baja el producto " + id, e);
+        }
+    }
+
+    private static boolean vacio(String texto) {
+        return texto == null || texto.isBlank();
     }
 
     private static RuntimeException errorBD(String operacion, SQLException e) {

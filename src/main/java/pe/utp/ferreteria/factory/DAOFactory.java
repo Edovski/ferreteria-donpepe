@@ -2,8 +2,10 @@ package pe.utp.ferreteria.factory;
 
 import pe.utp.ferreteria.config.ConexionBD;
 import pe.utp.ferreteria.dao.CategoriaDAO;
+import pe.utp.ferreteria.dao.ProductoDAO;
 import pe.utp.ferreteria.dao.UsuarioDAO;
 import pe.utp.ferreteria.dao.impl.CategoriaDAOImpl;
+import pe.utp.ferreteria.dao.impl.ProductoDAOImpl;
 import pe.utp.ferreteria.dao.impl.UsuarioDAOImpl;
 
 /**
@@ -48,6 +50,13 @@ public final class DAOFactory {
     public static CategoriaDAO crearCategoriaDAO() {
         return switch (TIPO_BD) {
             case "mysql" -> new CategoriaDAOImpl();
+            default -> throw new IllegalArgumentException("Base de datos no soportada: " + TIPO_BD);
+        };
+    }
+
+    public static ProductoDAO crearProductoDAO() {
+        return switch (TIPO_BD) {
+            case "mysql" -> new ProductoDAOImpl();
             default -> throw new IllegalArgumentException("Base de datos no soportada: " + TIPO_BD);
         };
     }
