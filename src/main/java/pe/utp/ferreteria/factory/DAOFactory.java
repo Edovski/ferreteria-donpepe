@@ -2,11 +2,15 @@ package pe.utp.ferreteria.factory;
 
 import pe.utp.ferreteria.config.ConexionBD;
 import pe.utp.ferreteria.dao.CategoriaDAO;
+import pe.utp.ferreteria.dao.ClienteDAO;
 import pe.utp.ferreteria.dao.ProductoDAO;
 import pe.utp.ferreteria.dao.UsuarioDAO;
+import pe.utp.ferreteria.dao.VentaDAO;
 import pe.utp.ferreteria.dao.impl.CategoriaDAOImpl;
+import pe.utp.ferreteria.dao.impl.ClienteDAOImpl;
 import pe.utp.ferreteria.dao.impl.ProductoDAOImpl;
 import pe.utp.ferreteria.dao.impl.UsuarioDAOImpl;
+import pe.utp.ferreteria.dao.impl.VentaDAOImpl;
 
 /**
  * Patrón FACTORY METHOD: es la ÚNICA clase que conoce las implementaciones de los DAO (dao.impl).
@@ -57,6 +61,20 @@ public final class DAOFactory {
     public static ProductoDAO crearProductoDAO() {
         return switch (TIPO_BD) {
             case "mysql" -> new ProductoDAOImpl();
+            default -> throw new IllegalArgumentException("Base de datos no soportada: " + TIPO_BD);
+        };
+    }
+
+    public static ClienteDAO crearClienteDAO() {
+        return switch (TIPO_BD) {
+            case "mysql" -> new ClienteDAOImpl();
+            default -> throw new IllegalArgumentException("Base de datos no soportada: " + TIPO_BD);
+        };
+    }
+
+    public static VentaDAO crearVentaDAO() {
+        return switch (TIPO_BD) {
+            case "mysql" -> new VentaDAOImpl();
             default -> throw new IllegalArgumentException("Base de datos no soportada: " + TIPO_BD);
         };
     }

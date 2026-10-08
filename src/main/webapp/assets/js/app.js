@@ -8,6 +8,7 @@
  *   <form class="needs-validation" novalidate>             -> validación HTML5 con estilos de Bootstrap
  *   <form data-validar-clave>                              -> los campos clave y claveRepetida deben coincidir
  *   [data-aviso-precio]                                     -> aviso si precioVenta < precioCompra
+ *   <button data-imprimir>                                  -> imprime la página (comprobante)
  *
  * Importante: esto solo AYUDA al usuario. Las reglas se vuelven a validar en Java (Fachada) y en la BD.
  */
@@ -110,6 +111,13 @@
         if (formulario.dataset.confirmar && formulario.dataset.confirmado !== 'si') {
             evento.preventDefault();
             confirmarEnvio(formulario);
+        }
+    });
+
+    /* Botón Imprimir del comprobante (data-imprimir): sin JavaScript dentro de la JSP. */
+    document.addEventListener('click', function (evento) {
+        if (evento.target.closest('[data-imprimir]')) {
+            window.print();
         }
     });
 
