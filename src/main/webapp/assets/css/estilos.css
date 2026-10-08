@@ -1,0 +1,169 @@
+/* Estilos propios de Ferretería "Don Pepe" (complementan Bootstrap 5.3.8).
+   Colores del proyecto: los mismos de la presentación. */
+:root {
+    --dp-azul: #1E2761;
+    --dp-azul-claro: #2F3B7A;
+    --dp-ambar: #F4A300;
+    --dp-ambar-oscuro: #D18C00;
+    --dp-fondo: #F3F6FC;
+    --bs-primary: #1E2761;
+    --bs-primary-rgb: 30, 39, 97;
+    --bs-link-color: #1E2761;
+    --bs-link-color-rgb: 30, 39, 97;
+}
+
+body {
+    background: var(--dp-fondo);
+    color: #1f2433;
+}
+
+/* ---- Barra superior y menú de módulos ---- */
+.barra-superior {
+    background: var(--dp-azul);
+    color: #fff;
+}
+
+.barra-superior .marca {
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.15rem;
+    text-decoration: none;
+}
+
+.barra-superior .usuario {
+    font-size: .95rem;
+}
+
+.barra-superior .rol {
+    background: var(--dp-ambar);
+    color: var(--dp-azul);
+    font-weight: 600;
+}
+
+.btn-salir {
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, .5);
+}
+
+.btn-salir:hover {
+    background: #fff;
+    color: var(--dp-azul);
+}
+
+.menu-modulos {
+    background: #fff;
+}
+
+.menu-modulos .nav-link {
+    color: #4a5070;
+    font-weight: 500;
+    padding: .85rem 1rem;
+    border-bottom: 3px solid transparent;
+}
+
+.menu-modulos .nav-link:hover {
+    color: var(--dp-azul);
+}
+
+.menu-modulos .nav-link.active {
+    color: var(--dp-azul);
+    border-bottom-color: var(--dp-ambar);
+}
+
+/* ---- Botones ---- */
+.btn-primario {
+    background: var(--dp-azul);
+    border-color: var(--dp-azul);
+    color: #fff;
+}
+
+.btn-primario:hover,
+.btn-primario:focus {
+    background: var(--dp-azul-claro);
+    border-color: var(--dp-azul-claro);
+    color: #fff;
+}
+
+.btn-acento {
+    background: var(--dp-ambar);
+    border-color: var(--dp-ambar);
+    color: var(--dp-azul);
+    font-weight: 600;
+}
+
+.btn-acento:hover,
+.btn-acento:focus {
+    background: var(--dp-ambar-oscuro);
+    border-color: var(--dp-ambar-oscuro);
+    color: var(--dp-azul);
+}
+
+/* ---- Tarjetas y tablas ---- */
+.card {
+    border: 1px solid #dfe5f2;
+    border-radius: .75rem;
+    box-shadow: 0 1px 3px rgba(30, 39, 97, .06);
+}
+
+.titulo-pagina {
+    color: var(--dp-azul);
+    font-weight: 700;
+}
+
+.table thead th {
+    background: var(--dp-azul);
+    color: #fff;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tarjeta-resumen .numero {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--dp-azul);
+}
+
+.tarjeta-resumen .icono {
+    font-size: 2rem;
+    color: var(--dp-ambar);
+}
+
+/* ---- Login ---- */
+.caja-login {
+    max-width: 400px;
+    width: 100%;
+}
+
+.caja-login .card-header {
+    background: var(--dp-azul);
+    color: #fff;
+    text-align: center;
+    border-radius: .75rem .75rem 0 0;
+}
+
+/* ---- Páginas de error ---- */
+.pagina-error > .bi {
+    font-size: 4rem;
+    color: var(--dp-ambar);
+}
+
+/* ---- Pie ---- */
+.pie {
+    background: #fff;
+    color: #6b7090;
+    border-top: 1px solid #dfe5f2;
+}
+
+/* ---- Impresión del comprobante ---- */
+@media print {
+    .barra-superior,
+    .menu-modulos,
+    .pie,
+    .no-imprimir {
+        display: none !important;
+    }
+
+    body {
+        background: #fff;
+    }
+}

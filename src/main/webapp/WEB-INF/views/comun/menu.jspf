@@ -1,0 +1,46 @@
+<%-- Menú de módulos según el rol del usuario (<c:if> + EL sobre sessionScope.usuarioLogueado).
+     Cada página marca su opción con <c:set var="modulo" value="productos"/> (inicio, usuarios,
+     categorias, productos, nuevaVenta, ventas). --%>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:if test="${not empty sessionScope.usuarioLogueado}">
+    <c:set var="usuarioMenu" value="${sessionScope.usuarioLogueado}"/>
+    <nav class="menu-modulos border-bottom">
+        <div class="container">
+            <ul class="nav">
+                <li class="nav-item">
+                    <a class="nav-link ${modulo == 'inicio' ? 'active' : ''}" href="<c:url value='/inicio'/>">
+                        <i class="bi bi-speedometer2"></i> Inicio</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link ${modulo == 'productos' ? 'active' : ''}" href="<c:url value='/productos'/>">
+                        <i class="bi bi-box-seam"></i> Productos</a>
+                </li>
+                <c:if test="${usuarioMenu.administrador or usuarioMenu.encargadoInventario}">
+                    <li class="nav-item">
+                        <a class="nav-link ${modulo == 'categorias' ? 'active' : ''}" href="<c:url value='/categorias'/>">
+                            <i class="bi bi-tags"></i> Categorías</a>
+                    </li>
+                </c:if>
+                <c:if test="${usuarioMenu.administrador or usuarioMenu.vendedor}">
+                    <li class="nav-item">
+                        <a class="nav-link ${modulo == 'nuevaVenta' ? 'active' : ''}" href="<c:url value='/ventas'/>">
+                            <i class="bi bi-cart-plus"></i> Nueva venta</a>
+                    </li>
+                    <li class="nav-item">
+                        <c:url var="urlVentas" value="/ventas">
+                            <c:param name="accion" value="listar"/>
+                        </c:url>
+                        <a class="nav-link ${modulo == 'ventas' ? 'active' : ''}" href="${urlVentas}">
+                            <i class="bi bi-receipt"></i> Ventas</a>
+                    </li>
+                </c:if>
+                <c:if test="${usuarioMenu.administrador}">
+                    <li class="nav-item">
+                        <a class="nav-link ${modulo == 'usuarios' ? 'active' : ''}" href="<c:url value='/usuarios'/>">
+                            <i class="bi bi-people"></i> Usuarios</a>
+                    </li>
+                </c:if>
+            </ul>
+        </div>
+    </nav>
+</c:if>
