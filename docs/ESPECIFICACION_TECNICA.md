@@ -61,7 +61,7 @@ API REST (RN15), reportes y despliegue en GlassFish. Las tablas de proveedores y
 | Servidor distinto a Tomcat | **Eclipse GlassFish 7.1** (sustentación en el documento técnico). Para este avance se permite Tomcat → usamos **Apache Tomcat 10.1** (implementa exactamente Servlet 6.0 / JSP 3.1 / EL 5.0 = Jakarta EE 10). |
 | MySQL 8 | Script `database/ferreteria_donpepe.sql` (probado en MySQL 8.0). Driver `com.mysql:mysql-connector-j:26.7.0` (la misma versión de los laboratorios). |
 | Git + GitHub | Repositorio del equipo, flujo de ramas en `docs/PLAN_DE_TRABAJO.md`. |
-| Demo en NetBeans + Tomcat | El proyecto es **Maven**: se programa en VS Code y se abre igual en NetBeans (Archivo → Abrir proyecto) para la exposición. |
+| Demo en VS Code + Tomcat | El docente acepta **VS Code** para programar y para la exposición (Tomcat 10.1 con la extensión *Community Server Connectors*). Como el proyecto es **Maven**, también se abre sin cambios en NetBeans o IntelliJ (los laboratorios aceptan cualquiera de los tres). |
 
 > **Tomcat no trae JSTL.** Por eso el `pom.xml` incluye la API e implementación de JSTL 3.0 con scope `compile`.
 
