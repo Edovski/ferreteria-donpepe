@@ -7,9 +7,11 @@ Integrantes: Ed Emanuel Álvarez Carrera · José Ricardo Céspedes Ramírez · 
 
 ## Tecnologías
 JDK 21 · Jakarta EE 10 (Servlet 6.0, JSP 3.1, EL 5.0, JSTL 3.0) · MySQL 8 · Maven · Apache Tomcat 10.1
-(servidor elegido para el despliegue final: Eclipse GlassFish 7.1) · Bootstrap 5.3 · Git/GitHub
+(servidor elegido para el despliegue final: Eclipse GlassFish 7.1) · Bootstrap 5.3.8 · SweetAlert2 · Git/GitHub
 
-Patrones: MVC, DAO, DTO, Façade (más Singleton para la conexión).
+Patrones: MVC, DAO, DTO, Façade, Factory Method (fábrica de DAO) y Singleton (conexión).
+
+Módulos: autenticación, usuarios, categorías, productos, ventas y panel de inicio.
 
 ## Cómo ejecutarlo
 1. Crear la base de datos: ejecutar `database/ferreteria_donpepe.sql` en MySQL 8.

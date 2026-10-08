@@ -22,30 +22,32 @@
 7. Configuración: `pom.xml`, `web.xml`, `db.properties`
 8. Capa `config`
 9. Capa `dto`
-10. Capa `dao` (interfaces e implementaciones JDBC)
+10. Capa `dao` (interfaces e implementaciones JDBC) y `factory` (Factory Method)
 11. Capa `facade`
 12. Capa `controller` (Servlets) y mapa de URLs
 13. Filtros y control de acceso por rol
-14. Vistas JSP (JSTL + EL)
+14. Vistas JSP (JSTL + EL) y JavaScript (SweetAlert + validaciones)
 15. Reglas de negocio → dónde se validan
-16. Temas de la Unidad 2 → dónde aparecen en el código
+16. Unidad 2 (semanas 6 a 9 y laboratorios) → dónde aparece en el código
 17. Pruebas manuales (checklist para la demo)
 18. Lo que queda para el Avance 3
+19. Laboratorios vs. proyecto: qué mejoramos (para la exposición)
 
 ---
 
 ## 1. Alcance del Avance 2
 
-Se implementan tres módulos funcionales sobre una arquitectura MVC por capas:
+Se implementan cuatro módulos funcionales sobre una arquitectura MVC por capas:
 
 | Módulo | Qué hace | Roles con acceso |
 |---|---|---|
 | **Autenticación** | Login con usuario y contraseña (SHA-256), sesión, menú según rol, cierre de sesión | Todos |
+| **Usuarios** | CRUD de usuarios: listar, registrar, editar (con cambio de clave opcional), activar/desactivar. Es el caso práctico de la semana 7 y del laboratorio S6 ("CRUD con Login") | Administrador |
 | **Inventario** | CRUD de categorías; CRUD de productos (registrar, listar, buscar por código o nombre, editar, dar de baja); alerta de stock mínimo | Administrador, Encargado de inventario (el Vendedor solo consulta productos) |
 | **Ventas** | Buscar productos, carrito en sesión, cálculo de subtotal/IGV/total, confirmación **transaccional** que descuenta stock, comprobante, listado de ventas | Administrador, Vendedor |
 | **Inicio (panel)** | Resumen: productos activos, productos con stock bajo, ventas y monto del día | Todos |
 
-**Fuera de este avance** (ver sección 18): proveedores y entradas de mercadería (RN04), gestión de usuarios,
+**Fuera de este avance** (ver sección 18): proveedores y entradas de mercadería (RN04),
 API REST (RN15), reportes y despliegue en GlassFish. Las tablas de proveedores y entradas **ya existen** en la BD.
 
 ---
@@ -57,7 +59,7 @@ API REST (RN15), reportes y despliegue en GlassFish. Las tablas de proveedores y
 | JDK 21 | `maven.compiler.release = 21` |
 | Jakarta EE 10 | Servlet 6.0, Pages (JSP) 3.1, Expression Language 5.0, Standard Tag Library (JSTL) 3.0 — todas especificaciones de Jakarta EE 10. **Siempre `import jakarta.*`, nunca `javax.*`**. |
 | Servidor distinto a Tomcat | **Eclipse GlassFish 7.1** (sustentación en el documento técnico). Para este avance se permite Tomcat → usamos **Apache Tomcat 10.1** (implementa exactamente Servlet 6.0 / JSP 3.1 / EL 5.0 = Jakarta EE 10). |
-| MySQL 8 | Script `database/ferreteria_donpepe.sql` (probado en MySQL 8.0). Driver `com.mysql:mysql-connector-j:8.4.0`. |
+| MySQL 8 | Script `database/ferreteria_donpepe.sql` (probado en MySQL 8.0). Driver `com.mysql:mysql-connector-j:26.7.0` (la misma versión de los laboratorios). |
 | Git + GitHub | Repositorio del equipo, flujo de ramas en `docs/PLAN_DE_TRABAJO.md`. |
 | Demo en NetBeans + Tomcat | El proyecto es **Maven**: se programa en VS Code y se abre igual en NetBeans (Archivo → Abrir proyecto) para la exposición. |
 
@@ -79,8 +81,10 @@ Arquitectura **en capas** con patrón **MVC** (Modelo 2: Servlet = controlador, 
  │ CONTROLADOR (Servlets)   LoginServlet, ProductoServlet, ...   │  ← lee parámetros, guarda atributos,
  │                                                              │    hace forward a JSP o redirect
  ├──────────────────────────────────────────────────────────────┤
- │ FACHADA (Façade)   AutenticacionFacade, InventarioFacade,     │  ← reglas de negocio + transacciones
- │                    VentaFacade                                │
+ │ FACHADA (Façade)  interfaces + impl: AutenticacionFacade,     │  ← reglas de negocio + transacciones
+ │                   UsuarioFacade, InventarioFacade, VentaFacade│
+ ├──────────────────────────────────────────────────────────────┤
+ │ FÁBRICA (Factory Method)  DAOFactory.crearXxxDAO()            │  ← decide qué implementación DAO usar
  ├──────────────────────────────────────────────────────────────┤
  │ ACCESO A DATOS (DAO)  interfaces + implementaciones JDBC      │  ← SQL con PreparedStatement
  ├──────────────────────────────────────────────────────────────┤
@@ -93,8 +97,9 @@ Arquitectura **en capas** con patrón **MVC** (Modelo 2: Servlet = controlador, 
 
 **Reglas de dependencia (obligatorias):**
 
-- Un Servlet **solo** llama a una Fachada. Nunca a un DAO ni a JDBC.
+- Un Servlet **solo** llama a una Fachada (declarada con el tipo de la **interfaz**: `InventarioFacade facade = new InventarioFacadeImpl()`). Nunca a un DAO ni a JDBC.
 - Una Fachada llama a uno o varios DAO. No conoce `HttpServletRequest` (no importa nada de `jakarta.servlet`).
+- Una Fachada **pide sus DAO a `DAOFactory`** y los guarda con el tipo de la interfaz (`ProductoDAO`). Nunca escribe `new ProductoDAOImpl()`.
 - Un DAO solo hace SQL. No contiene reglas de negocio.
 - Las JSP solo muestran datos con JSTL/EL. **Cero scriptlets** (`<% %>` prohibido).
 - Las JSP viven en `/WEB-INF/views/` → el navegador no puede abrirlas directamente: siempre pasan por un Servlet (MVC estricto).
@@ -108,14 +113,20 @@ Arquitectura **en capas** con patrón **MVC** (Modelo 2: Servlet = controlador, 
 | **MVC** | Separar presentación, control y datos | `controller/*Servlet` (C), `WEB-INF/views/**/*.jsp` (V), `dto` + `facade` + `dao` (M) |
 | **DAO** (Data Access Object) | Aislar el SQL del resto del sistema | Interfaces `dao/*DAO` + implementaciones `dao/impl/*DAOImpl` (JDBC) |
 | **DTO** (Data Transfer Object) | Transportar datos entre capas en un solo objeto | `dto/*DTO` (POJO con getters/setters, sin lógica de BD) |
-| **Façade** (Fachada) | Ofrecer una interfaz simple a un subsistema complejo (varios DAO + reglas + transacción) | `facade/AutenticacionFacade`, `facade/InventarioFacade`, `facade/VentaFacade` |
-| **Singleton** (apoyo) | Una sola instancia que centraliza la configuración de conexión | `config/ConexionBD` |
-| **Front Controller por módulo** (apoyo) | Un Servlet por módulo que despacha según el parámetro `accion` | `ProductoServlet?accion=listar|nuevo|editar|guardar|baja`, etc. |
+| **Façade** (Fachada) | Ofrecer una interfaz simple a un subsistema complejo (varios DAO + reglas + transacción) | Interfaces `facade/*Facade` + implementaciones `facade/impl/*FacadeImpl` (igual que `ProductoFacade` / `ProductoFacadeImpl` del laboratorio S8) |
+| **Factory Method** (creacional) | Que las Fachadas no dependan de una implementación concreta del DAO: piden "un `ProductoDAO`" y la fábrica decide cuál crear | `factory/DAOFactory` (igual que `ProductoDAOFactory.crear("mysql")` del laboratorio S8) |
+| **Singleton** (creacional) | Una sola instancia que centraliza la configuración de conexión | `config/ConexionBD` |
+| **Front Controller por módulo** (apoyo) | Un Servlet por módulo que despacha según el parámetro `accion` (como el `switch (accion)` de los laboratorios S6 y S8) | `ProductoServlet?accion=listar|nuevo|editar|guardar|baja`, etc. |
 | **PRG — Post/Redirect/Get** (apoyo) | Evitar reenvío de formularios al refrescar | Todo POST exitoso termina en `response.sendRedirect(...)` con mensaje flash en sesión |
 
+**Clasificación de la semana 8** (para la exposición): creacionales → Singleton (`ConexionBD`) y Factory Method
+(`DAOFactory`); estructurales → Façade (`facade/`); arquitectónico → MVC. La idea del patrón *Command* (convertir
+una petición en un objeto/acción) se reconoce en el parámetro `accion` que despacha cada Servlet.
+
 **Pattern Driven Development:** cada funcionalidad se construye partiendo del patrón: (1) se define el DTO,
-(2) la interfaz DAO, (3) su implementación JDBC, (4) el método de la Fachada con las reglas de negocio,
-(5) el Servlet, (6) la JSP. Este es el orden de trabajo en cada fase del plan.
+(2) la interfaz DAO, (3) su implementación JDBC, (4) se registra en `DAOFactory`, (5) la interfaz de la Fachada y
+su implementación con las reglas de negocio, (6) el Servlet, (7) la JSP (+ JavaScript si hace falta). Este es el
+orden de trabajo en cada fase del plan.
 
 ---
 
@@ -141,6 +152,7 @@ ferreteria-donpepe/
     │   │   └── AppContextListener.java
     │   ├── dto/
     │   │   ├── UsuarioDTO.java
+    │   │   ├── RolDTO.java
     │   │   ├── CategoriaDTO.java
     │   │   ├── ProductoDTO.java
     │   │   ├── ClienteDTO.java
@@ -160,14 +172,23 @@ ferreteria-donpepe/
     │   │       ├── ProductoDAOImpl.java
     │   │       ├── ClienteDAOImpl.java
     │   │       └── VentaDAOImpl.java
-    │   ├── facade/
+    │   ├── factory/
+    │   │   └── DAOFactory.java              (Factory Method)
+    │   ├── facade/                          (interfaces)
     │   │   ├── AutenticacionFacade.java
+    │   │   ├── UsuarioFacade.java
     │   │   ├── InventarioFacade.java
-    │   │   └── VentaFacade.java
+    │   │   ├── VentaFacade.java
+    │   │   └── impl/
+    │   │       ├── AutenticacionFacadeImpl.java
+    │   │       ├── UsuarioFacadeImpl.java
+    │   │       ├── InventarioFacadeImpl.java
+    │   │       └── VentaFacadeImpl.java
     │   ├── controller/
     │   │   ├── LoginServlet.java
     │   │   ├── LogoutServlet.java
     │   │   ├── InicioServlet.java
+    │   │   ├── UsuarioServlet.java
     │   │   ├── CategoriaServlet.java
     │   │   ├── ProductoServlet.java
     │   │   └── VentaServlet.java
@@ -183,14 +204,18 @@ ferreteria-donpepe/
     │   ├── db.properties.example    (se sube a GitHub)
     │   └── db.properties            (NO se sube: cada integrante pone su clave)
     └── webapp/
-        ├── index.jsp                (redirige a /inicio)
-        ├── assets/css/estilos.css
+        ├── index.jsp                (<c:redirect url="/inicio"/>)
+        ├── assets/
+        │   ├── css/estilos.css
+        │   ├── js/app.js            (SweetAlert + validaciones JavaScript)
+        │   └── img/logo.svg         (logo simple de la ferretería: barra superior y login)
         └── WEB-INF/
             ├── web.xml
             └── views/
                 ├── comun/  encabezado.jspf · menu.jspf · mensajes.jspf · pie.jspf
                 ├── login.jsp
                 ├── inicio.jsp
+                ├── usuario/    listar.jsp · formulario.jsp
                 ├── categoria/  listar.jsp · formulario.jsp
                 ├── producto/   listar.jsp · formulario.jsp
                 ├── venta/      nueva.jsp · listar.jsp · comprobante.jsp
@@ -272,11 +297,12 @@ Ejemplo: total 69.40 → subtotal 58.81 → IGV 10.59. La tasa (0.18) se lee de 
             <scope>provided</scope>
         </dependency>
 
-        <!-- JSTL 3.0 (Jakarta EE 10). Tomcat NO la trae, por eso va en compile -->
+        <!-- JSTL 3.0 (Jakarta EE 10). Tomcat NO la trae, por eso va en compile (mismas versiones que los laboratorios) -->
         <dependency>
             <groupId>jakarta.servlet.jsp.jstl</groupId>
             <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
-            <version>3.0.0</version>
+            <version>3.0.2</version>
+            <scope>compile</scope>
         </dependency>
         <dependency>
             <groupId>org.glassfish.web</groupId>
@@ -284,11 +310,11 @@ Ejemplo: total 69.40 → subtotal 58.81 → IGV 10.59. La tasa (0.18) se lee de 
             <version>3.0.1</version>
         </dependency>
 
-        <!-- Driver MySQL 8 -->
+        <!-- Driver MySQL (misma versión que los laboratorios) -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
-            <version>8.4.0</version>
+            <version>26.7.0</version>
         </dependency>
     </dependencies>
 
@@ -311,7 +337,7 @@ Ejemplo: total 69.40 → subtotal 58.81 → IGV 10.59. La tasa (0.18) se lee de 
 ```
 
 > Si alguna versión no se descarga, se debe usar la versión estable más cercana de la **misma línea**
-> (Servlet 6.0.x, JSP 3.1.x, EL 5.0.x, JSTL 3.0.x, Connector/J 8.x o 9.x) y anotarlo en el README.
+> (Servlet 6.0.x, JSP 3.1.x, EL 5.0.x, JSTL 3.0.x; Connector/J 9.x si 26.7.0 diera problemas) y anotarlo en el README.
 
 ### 7.2 `src/main/webapp/WEB-INF/web.xml` (Jakarta EE 10 → `web-app_6_0.xsd`)
 
@@ -339,6 +365,8 @@ Los Servlets se registran con `@WebServlet` (anotación).
 db.url=jdbc:mysql://localhost:3306/ferreteria_donpepe?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Lima&characterEncoding=UTF-8
 db.usuario=root
 db.clave=CAMBIAR_POR_TU_CLAVE
+# Tipo de base de datos que usa DAOFactory para elegir las implementaciones DAO (Factory Method)
+db.tipo=mysql
 ```
 
 Se sube a GitHub **solo** `db.properties.example` (con `CAMBIAR_POR_TU_CLAVE`). `db.properties` va en `.gitignore`.
@@ -352,7 +380,7 @@ Se sube a GitHub **solo** `db.properties.example` (con `CAMBIAR_POR_TU_CLAVE`). 
 ```java
 public final class ConexionBD {
     private static ConexionBD instancia;          // única instancia
-    private final String url, usuario, clave;
+    private final String url, usuario, clave, tipoBD;
 
     private ConexionBD() { /* lee db.properties del classpath; Class.forName("com.mysql.cj.jdbc.Driver") */ }
 
@@ -360,6 +388,9 @@ public final class ConexionBD {
 
     /** Devuelve una conexión NUEVA cada vez. Quien la pide la cierra (try-with-resources). */
     public Connection getConexion() throws SQLException { return DriverManager.getConnection(url, usuario, clave); }
+
+    /** Valor de db.tipo ("mysql" si no está definido). Lo usa DAOFactory. */
+    public String getTipoBD() { return tipoBD; }
 }
 ```
 
@@ -389,7 +420,8 @@ POJOs con constructor vacío, getters y setters (para que EL los lea como `${pro
 
 | DTO | Atributos | Métodos extra |
 |---|---|---|
-| `UsuarioDTO` | `idUsuario` int, `nombres`, `apellidos`, `username`, `idRol` int, `nombreRol`, `estado` | `getNombreCompleto()`, `isAdministrador()`, `isEncargadoInventario()`, `isVendedor()` (para usar en EL: `${sessionScope.usuarioLogueado.vendedor}`) |
+| `UsuarioDTO` | `idUsuario` int, `nombres`, `apellidos`, `username`, `idRol` int, `nombreRol`, `estado`, `fechaRegistro` | `getNombreCompleto()`, `isAdministrador()`, `isEncargadoInventario()`, `isVendedor()` (para usar en EL: `${sessionScope.usuarioLogueado.vendedor}`), `isActivo()`, `getFechaTexto()` |
+| `RolDTO` | `idRol` int, `nombre`, `descripcion` | — (llena el `<select>` de rol en el formulario de usuarios) |
 | `CategoriaDTO` | `idCategoria`, `nombre`, `descripcion`, `estado` | `isActiva()` |
 | `ProductoDTO` | `idProducto`, `codigo`, `nombre`, `idCategoria`, `nombreCategoria`, `marca`, `unidadMedida`, `precioCompra`, `precioVenta`, `stock` int, `stockMinimo` int, `estado`, `fechaRegistro` | `isStockBajo()` → `stock <= stockMinimo`; `isActivo()` |
 | `ClienteDTO` | `idCliente`, `tipoDocumento`, `numeroDocumento`, `nombre`, `telefono` | — |
@@ -398,11 +430,13 @@ POJOs con constructor vacío, getters y setters (para que EL los lea como `${pro
 | `CarritoDTO` (en sesión) | `List<DetalleVentaDTO> items`, `subtotal`, `igv`, `total` | `isVacio()`, `getCantidadItems()`, `buscarItem(int idProducto)` |
 | `ResumenInicioDTO` | `productosActivos` int, `productosStockBajo` int, `ventasHoy` int, `montoVentasHoy` BigDecimal, `List<ProductoDTO> listaStockBajo` | — |
 
-**Nunca** poner la contraseña ni el hash en `UsuarioDTO` (se guarda en sesión).
+**Nunca** poner la contraseña ni el hash en `UsuarioDTO` (se guarda en sesión). Por eso, al registrar o cambiar
+la clave de un usuario, la contraseña viaja como un parámetro aparte (`String clave`) y el hash como otro
+(`String passwordHash`), nunca dentro del DTO.
 
 ---
 
-## 10. Capa `dao`
+## 10. Capa `dao` y `factory`
 
 Todas las implementaciones:
 
@@ -412,11 +446,47 @@ Todas las implementaciones:
 - Lanzan `SQLException` hacia arriba (la Fachada decide qué hacer).
 - Los métodos que reciben `Connection cn` **no** abren ni cierran la conexión: participan en la transacción de la Fachada.
 
+### `DAOFactory` (Factory Method) — paquete `factory`
+
+Es la **única** clase que conoce las implementaciones (`dao.impl.*`). Las Fachadas le piden un DAO por su
+interfaz y la fábrica decide cuál crear según `db.tipo` (de `db.properties`, vía `ConexionBD.getTipoBD()`).
+Mismo esquema que `ProductoDAOFactory.crear("mysql")` del laboratorio S8, pero para todos los DAO.
+
+```java
+public final class DAOFactory {
+    private static final String TIPO_BD = ConexionBD.getInstancia().getTipoBD();   // "mysql"
+
+    private DAOFactory() { }   // no se instancia: solo métodos de fábrica
+
+    public static UsuarioDAO crearUsuarioDAO() {
+        return switch (TIPO_BD) {
+            case "mysql" -> new UsuarioDAOImpl();
+            default -> throw new IllegalArgumentException("Base de datos no soportada: " + TIPO_BD);
+        };
+    }
+    // Igual: crearCategoriaDAO(), crearProductoDAO(), crearClienteDAO(), crearVentaDAO()
+}
+```
+
+> Para la exposición: si mañana el sistema pasa a PostgreSQL, solo se crea `ProductoDAOPostgresImpl` y se
+> agrega un `case "postgres"` en la fábrica. **Las Fachadas, los Servlets y las JSP no cambian.**
+
 ### `UsuarioDAO`
 ```java
+// Login
 Optional<UsuarioDTO> buscarPorCredenciales(String username, String passwordHash) throws SQLException;
+// Gestión de usuarios (CRUD)
+List<UsuarioDTO> listar() throws SQLException;                                   // JOIN rol; ORDER BY apellidos, nombres
+Optional<UsuarioDTO> buscarPorId(int id) throws SQLException;
+boolean existeUsername(String username, Integer excluirId) throws SQLException;  // excluirId = null al registrar
+int insertar(UsuarioDTO u, String passwordHash) throws SQLException;             // devuelve id generado
+boolean actualizar(UsuarioDTO u) throws SQLException;                            // nombres, apellidos, username, id_rol (NO clave ni estado)
+boolean cambiarClave(int id, String passwordHash) throws SQLException;
+boolean cambiarEstado(int id, String estado) throws SQLException;                // ACTIVO / INACTIVO (nunca DELETE: hay ventas que lo referencian)
+int contarAdministradoresActivos() throws SQLException;
+List<RolDTO> listarRoles() throws SQLException;                                  // ORDER BY id_rol
 ```
-SQL: `SELECT u.*, r.nombre AS nombre_rol FROM usuario u JOIN rol r ON r.id_rol = u.id_rol
+SQL del login: `SELECT u.*, r.nombre AS nombre_rol FROM usuario u JOIN rol r ON r.id_rol = u.id_rol
 WHERE u.username = ? AND u.password_hash = ? AND u.estado = 'ACTIVO'`
 
 ### `CategoriaDAO`
@@ -480,6 +550,20 @@ Las Fachadas son la **única puerta** de los Servlets hacia el modelo. Validan r
 `ReglaNegocioException` (con código RN y mensaje en español) cuando algo no se cumple. Convierten `SQLException`
 en `RuntimeException` con mensaje "Error al acceder a la base de datos" (y registran el detalle con `java.util.logging`).
 
+**Interfaz + implementación** (como `ProductoFacade` / `ProductoFacadeImpl` del laboratorio S8):
+- `facade/XxxFacade.java` es una **interfaz** con los métodos que se listan abajo.
+- `facade/impl/XxxFacadeImpl.java` la implementa y obtiene sus DAO de la fábrica:
+  ```java
+  public class InventarioFacadeImpl implements InventarioFacade {
+      private final CategoriaDAO categoriaDAO = DAOFactory.crearCategoriaDAO();
+      private final ProductoDAO  productoDAO  = DAOFactory.crearProductoDAO();
+      private final VentaDAO     ventaDAO     = DAOFactory.crearVentaDAO();
+      ...
+  }
+  ```
+- El Servlet declara la variable con el tipo de la interfaz: `private InventarioFacade facade;` y en `init()`
+  hace `facade = new InventarioFacadeImpl();`.
+
 ### `ReglaNegocioException`
 ```java
 public class ReglaNegocioException extends Exception {
@@ -496,6 +580,31 @@ UsuarioDTO iniciarSesion(String username, String password) throws ReglaNegocioEx
 - Campos vacíos → `ReglaNegocioException("AUT", "Ingrese usuario y contraseña.")`
 - Calcula `PasswordUtil.sha256(password)` y llama a `UsuarioDAO.buscarPorCredenciales`.
 - Si no existe → `ReglaNegocioException("AUT", "Usuario o contraseña incorrectos.")` (mismo mensaje para ambos casos, por seguridad).
+
+### `UsuarioFacade` (gestión de usuarios — solo Administrador)
+```java
+List<UsuarioDTO> listarUsuarios();
+List<RolDTO> listarRoles();
+UsuarioDTO obtenerUsuario(int id) throws ReglaNegocioException;
+void guardarUsuario(UsuarioDTO u, String clave, String claveRepetida) throws ReglaNegocioException;
+    // idUsuario 0 = registrar (clave obligatoria); si no = actualizar (clave vacía = no se cambia)
+void cambiarEstadoUsuario(int id, String estado, int idUsuarioLogueado) throws ReglaNegocioException;
+```
+Validaciones (código `USU`):
+
+| Validación | Mensaje |
+|---|---|
+| nombres, apellidos, username y rol no vacíos | "Complete todos los campos obligatorios." |
+| `existeUsername(username, idActual)` | "Ya existe un usuario con el nombre de usuario X." |
+| Al registrar: clave obligatoria | "Ingrese una contraseña." |
+| Si se escribe clave: mínimo 6 caracteres | "La contraseña debe tener al menos 6 caracteres." |
+| Si se escribe clave: `clave.equals(claveRepetida)` | "Las contraseñas no coinciden." |
+| El rol existe | "Seleccione un rol válido." |
+| Desactivarse a uno mismo (`id == idUsuarioLogueado`) | "No puede desactivar su propio usuario." |
+| Desactivar o quitar el rol al último administrador activo (`contarAdministradoresActivos() == 1`) | "Debe quedar al menos un administrador activo." |
+
+La clave se guarda con `PasswordUtil.sha256(clave)` (igual que el login). En el formulario de edición la clave
+**nunca** se muestra (a diferencia del laboratorio S6, que la mostraba en un `<input type="text">`).
 
 ### `InventarioFacade`
 ```java
@@ -529,7 +638,7 @@ Validaciones de `guardarProducto` (en este orden, cada una con su código):
 Categoría: nombre obligatorio y único (`existeNombre`) → "Ya existe una categoría con ese nombre."
 
 ### `VentaFacade`
-Constructor: `VentaFacade(BigDecimal tasaIgv, String serieComprobante)` (los valores vienen del `web.xml`).
+Constructor de la implementación: `VentaFacadeImpl(BigDecimal tasaIgv, String serieComprobante)` (los valores vienen del `web.xml`).
 ```java
 List<ProductoDTO> buscarProductosParaVenta(String filtro);       // solo ACTIVO y stock > 0 (RN10)
 List<ClienteDTO> listarClientes();
@@ -589,6 +698,10 @@ Clase de apoyo `ParametroUtil`: `texto(req, nombre)` (trim, null si vacío), `en
 | `/login` | POST | — | `username`, `password` → `AutenticacionFacade` → guarda `usuarioLogueado` en sesión | redirect `/inicio` o forward `login.jsp` con `error` | Público |
 | `/logout` | GET | — | `session.invalidate()` | redirect `/login?salida=1` | Todos |
 | `/inicio` | GET | — | `resumen` = `obtenerResumenInicio()` | `inicio.jsp` | Todos |
+| `/usuarios` | GET | `listar` (def.) | `usuarios` en request | `usuario/listar.jsp` | Admin |
+| `/usuarios` | GET | `nuevo` / `editar&id=` | `usuario`, `roles` en request | `usuario/formulario.jsp` | Admin |
+| `/usuarios` | POST | `guardar` (`clave`, `claveRepetida`) | registra o actualiza | redirect `/usuarios` | Admin |
+| `/usuarios` | POST | `cambiarEstado&id=&estado=` | activa/desactiva | redirect `/usuarios` | Admin |
 | `/categorias` | GET | `listar` (def.) | `categorias` en request | `categoria/listar.jsp` | Admin, Encargado |
 | `/categorias` | GET | `nuevo` / `editar&id=` | `categoria` en request | `categoria/formulario.jsp` | Admin, Encargado |
 | `/categorias` | POST | `guardar` | registra o actualiza | redirect `/categorias` | Admin, Encargado |
@@ -610,7 +723,7 @@ Clase de apoyo `ParametroUtil`: `texto(req, nombre)` (trim, null si vacío), `en
 en `init()` lo lee con `getInitParameter("stockMinimoPorDefecto")` y lo usa como valor inicial del campo
 "stock mínimo" al crear un producto nuevo.
 
-`VentaServlet.init()`: crea `new VentaFacade(tasaIgv, serieComprobante)` con los **atributos de aplicación** del listener.
+`VentaServlet.init()`: crea `new VentaFacadeImpl(tasaIgv, serieComprobante)` con los **atributos de aplicación** del listener.
 
 El carrito se obtiene con un método privado `obtenerCarrito(HttpSession)` que lo crea si no existe
 (atributo de sesión `carrito`).
@@ -629,6 +742,7 @@ El carrito se obtiene con un método privado `obtenerCarrito(HttpSession)` que l
 
 | Ruta | Roles permitidos |
 |---|---|
+| `/usuarios` | ADMINISTRADOR |
 | `/categorias` | ADMINISTRADOR, ENCARGADO_INVENTARIO |
 | `/ventas` | ADMINISTRADOR, VENDEDOR |
 | `/productos` | Todos para `GET listar`; `nuevo`, `editar`, `guardar`, `baja` solo ADMINISTRADOR y ENCARGADO_INVENTARIO |
@@ -640,7 +754,7 @@ Constantes de roles en `util/Roles.java`: `ADMINISTRADOR`, `ENCARGADO_INVENTARIO
 
 ---
 
-## 14. Vistas JSP (JSTL + EL)
+## 14. Vistas JSP (JSTL + EL) y JavaScript
 
 - Cabecera de cada JSP:
   ```jsp
@@ -651,25 +765,43 @@ Constantes de roles en `util/Roles.java`: `ADMINISTRADOR`, `ENCARGADO_INVENTARIO
   ```
   (En JSTL 3.0 / Jakarta EE 10 las URI son `jakarta.tags.*`, ya no `http://java.sun.com/jsp/jstl/...`.)
 - **Prohibidos los scriptlets.** Todo con EL (`${...}`) y etiquetas JSTL.
-- Rutas siempre con `${pageContext.request.contextPath}` (p. ej. `href="${pageContext.request.contextPath}/productos"`).
-- Estilo: **Bootstrap 5.3** + **Bootstrap Icons** por CDN, más `assets/css/estilos.css` con los colores del proyecto
-  (azul marino `#1E2761`, ámbar `#F4A300`, fondo `#F3F6FC`) — los mismos de la presentación.
+- Rutas (las cuatro librerías de la semana 6 deben verse en uso):
+  - **Enlaces con parámetros → `<c:url>` + `<c:param>`** (agrega solo el contexto y codifica los valores):
+    ```jsp
+    <c:url var="urlEditar" value="/productos">
+        <c:param name="accion" value="editar"/>
+        <c:param name="id" value="${p.idProducto}"/>
+    </c:url>
+    <a href="${urlEditar}" class="btn btn-sm btn-outline-primary">Editar</a>
+    ```
+  - `action` de formularios, CSS, JS e imágenes: `${pageContext.request.contextPath}/...` o `<c:url value="/assets/css/estilos.css"/>`.
+  - `index.jsp` solo contiene `<c:redirect url="/inicio"/>` (como el `index.jsp` del laboratorio S8).
+- Estilo: **Bootstrap 5.3.8** (la versión de las semanas 8 y 9) + **Bootstrap Icons** por CDN, más
+  `assets/css/estilos.css` con los colores del proyecto (azul marino `#1E2761`, ámbar `#F4A300`, fondo `#F3F6FC`)
+  — los mismos de la presentación — y `assets/img/logo.svg` en la barra superior y el login.
+- JavaScript: **SweetAlert2 11** por CDN (`https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js`)
+  + `assets/js/app.js` (ver 14.1). Se cargan al final, en `pie.jspf`, después de `bootstrap.bundle.min.js`.
 - Fragmentos comunes con `<%@ include file="/WEB-INF/views/comun/encabezado.jspf" %>`:
-  - `encabezado.jspf`: `<head>`, barra superior con `${applicationScope.nombreEmpresa}` y `${sessionScope.usuarioLogueado.nombreCompleto}` (`${sessionScope.usuarioLogueado.nombreRol}`).
-  - `menu.jspf`: opciones según rol con `<c:if>` (Inicio, Productos, Categorías, Nueva venta, Ventas, Salir).
-  - `mensajes.jspf`: alertas Bootstrap para `mensajeExito` / `mensajeError` / `mensajeAviso` y luego `<c:remove var="mensajeExito" scope="session"/>`.
-  - `pie.jspf`: pie con el nombre del curso y año.
+  - `encabezado.jspf`: `<head>`, barra superior con logo, `${applicationScope.nombreEmpresa}` y `${sessionScope.usuarioLogueado.nombreCompleto}` (`${sessionScope.usuarioLogueado.nombreRol}`).
+  - `menu.jspf`: opciones según rol con `<c:if>` (Inicio, Productos, Categorías, Nueva venta, Ventas, **Usuarios** solo para `${sessionScope.usuarioLogueado.administrador}`, Salir).
+  - `mensajes.jspf`: por cada mensaje flash (`mensajeExito` / `mensajeError` / `mensajeAviso`) escribe un
+    `<div class="d-none" data-flash="success|error|warning" data-texto="<c:out value='${sessionScope.mensajeExito}'/>">`
+    que `app.js` muestra con SweetAlert, y luego `<c:remove var="mensajeExito" scope="session"/>`.
+    (`<c:out>` escapa el texto: evita que un nombre con `<script>` se ejecute — XSS.)
+  - `pie.jspf`: pie con el nombre del curso y año + los `<script>` de Bootstrap, SweetAlert2 y `app.js`.
 
 | Vista | Contenido | JSTL/EL que se luce |
 |---|---|---|
-| `login.jsp` | Formulario usuario/clave, mensaje `error`, mensaje "Sesión cerrada" si `param.salida` | `${error}`, `<c:if test="${not empty param.salida}">` |
+| `login.jsp` | Logo, formulario usuario/clave (Bootstrap, como el login de la semana 9), mensaje `error`, mensaje "Sesión cerrada" si `param.salida` | `${error}`, `<c:if test="${not empty param.salida}">` |
 | `inicio.jsp` | 4 tarjetas (productos activos, stock bajo, ventas hoy, monto hoy) + tabla de stock bajo | `<fmt:formatNumber>`, `<c:forEach>`, `<c:choose>` |
-| `categoria/listar.jsp` | Tabla, badge de estado, botones editar/activar/desactivar | `<c:forEach>`, `<c:choose>` |
+| `usuario/listar.jsp` | Tabla (nombre completo, username, rol, estado, fecha de registro), badge de estado, botones editar/activar/desactivar con confirmación | `<c:forEach>`, `<c:choose>`, `<c:url>`+`<c:param>`, `${fn:length(usuarios)} usuarios` |
+| `usuario/formulario.jsp` | Nombres, apellidos, username, `<select>` de roles, clave y repetir clave (en edición: "déjela vacía para no cambiarla") | `<c:forEach>` + `selected`, ternario EL para el título, `data-validar-clave` (ver 14.1) |
+| `categoria/listar.jsp` | Tabla, badge de estado, botones editar/activar/desactivar | `<c:forEach>`, `<c:choose>`, `${fn:toUpperCase(cat.estado)}` |
 | `categoria/formulario.jsp` | Nombre, descripción; título "Nueva" o "Editar" según `categoria.idCategoria` | `<c:out>`, operador ternario EL |
-| `producto/listar.jsp` | Buscador (`q`), tabla con código, nombre, categoría, precio, stock; fila resaltada si `p.stockBajo`; badge BAJA; botones solo si el usuario no es vendedor | `${p.stockBajo ? 'table-warning' : ''}`, `<c:if test="${not sessionScope.usuarioLogueado.vendedor}">` |
+| `producto/listar.jsp` | Buscador (`q`), "N productos encontrados", tabla con código, nombre, categoría, precio, stock; fila resaltada si `p.stockBajo`; badge BAJA; botones solo si el usuario no es vendedor | `${fn:length(productos)}`, `${p.stockBajo ? 'table-warning' : ''}`, `<c:if test="${not sessionScope.usuarioLogueado.vendedor}">`, `${fn:escapeXml(param.q)}` en el buscador |
 | `producto/formulario.jsp` | Todos los campos; `<select>` de categorías activas con la actual seleccionada | `<c:forEach>` + `${cat.idCategoria == producto.idCategoria ? 'selected' : ''}` |
-| `venta/nueva.jsp` | Izquierda: buscador y resultados con campo cantidad + botón Agregar. Derecha: carrito (tabla, quitar), subtotal/IGV/total, `<select>` de cliente, botones Confirmar y Cancelar | `${sessionScope.carrito.items}`, `<fmt:formatNumber>` |
-| `venta/listar.jsp` | Filtro desde/hasta, tabla de ventas, enlace al comprobante, total del periodo | `<c:set>` acumulador o suma calculada en el Servlet |
+| `venta/nueva.jsp` | Izquierda: buscador y resultados con campo cantidad + botón Agregar. Derecha: carrito (tabla, quitar), subtotal/IGV/total, `<select>` de cliente, botones Confirmar y Cancelar (con confirmación SweetAlert) | `${sessionScope.carrito.items}`, `<fmt:formatNumber>` |
+| `venta/listar.jsp` | Filtro desde/hasta, tabla de ventas, enlace al comprobante, total del periodo | **`<c:set var="totalPeriodo" value="${totalPeriodo + v.total}" scope="page"/>`** dentro del `<c:forEach>` (acumulador en **pageScope**, el cuarto alcance de la semana 6) |
 | `venta/comprobante.jsp` | Boleta: empresa, RUC, número, fecha, cliente, vendedor, detalle, subtotal, IGV, total; botón Imprimir (`window.print()`) | `<fmt:formatDate>` no aplica a LocalDateTime → mostrar fecha formateada como String desde el DTO (`getFechaTexto()`) |
 | `error/403|404|500.jsp` | Mensaje amigable + enlace a Inicio | — |
 
@@ -677,6 +809,26 @@ Constantes de roles en `util/Roles.java`: `ADMINISTRADOR`, `ENCARGADO_INVENTARIO
 > que devuelva la fecha con `DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")`.
 
 Formato de soles: `S/ <fmt:formatNumber value="${v.total}" minFractionDigits="2" maxFractionDigits="2"/>`.
+
+### 14.1 `assets/js/app.js` (SweetAlert + validaciones JavaScript — reto del laboratorio S6)
+
+JavaScript sin frameworks (solo SweetAlert2). Se activa con atributos `data-*` en el HTML para no escribir
+JavaScript dentro de las JSP:
+
+| Función | Cómo se activa | Qué hace |
+|---|---|---|
+| Mensajes flash | `<div data-flash="success|error|warning" data-texto="...">` (de `mensajes.jspf`) | `Swal.fire({ icon, title: 'Éxito' / 'Error' / 'Atención', text })` al cargar la página |
+| Confirmar acción | `<form data-confirmar="¿Dar de baja el producto Martillo?">` | Detiene el envío, muestra `Swal.fire({ icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí, continuar', cancelButtonText: 'Cancelar' })` y solo envía si el usuario acepta |
+| Validación de formularios | `<form class="needs-validation" novalidate>` | Al enviar: si `!form.checkValidity()` → cancela el envío y agrega `was-validated` (Bootstrap pinta en rojo los campos y muestra su `.invalid-feedback`) |
+| Validar claves iguales | `<form data-validar-clave>` con campos `clave` y `claveRepetida` | Si no coinciden → `setCustomValidity('Las contraseñas no coinciden')` y no se envía |
+| Precio de venta menor | En `producto/formulario.jsp`, al cambiar `precioVenta` | Si `precioVenta < precioCompra` muestra un texto de advertencia debajo del campo (no bloquea; igual que el aviso del servidor) |
+
+Dónde se usa `data-confirmar`: baja de producto, activar/desactivar categoría y usuario, confirmar venta y
+cancelar venta. Validaciones HTML5 que `app.js` aprovecha: `required`, `min="0.01"` en precios, `min="0"` en
+stock, `min="1"` en cantidad, `minlength="6"` en clave, `maxlength` según el tamaño de cada columna de la BD.
+
+> **La validación en JavaScript es una ayuda para el usuario, no la seguridad.** Cualquiera puede desactivarla,
+> por eso las mismas reglas se validan otra vez en la Fachada (Java) y en la BD (`CHECK`, `UNIQUE`).
 
 ---
 
@@ -699,24 +851,55 @@ Formato de soles: `S/ <fmt:formatNumber value="${v.total}" minFractionDigits="2"
 | RN13 Venta con productos | ✅ | `confirmarVenta` |
 | RN14 Confirmación de venta | ✅ | `commit` / `rollback` en `confirmarVenta` |
 | RN15 Consulta por API REST | ⏳ Avance 3 | Recurso JAX-RS `GET /api/productos` (GlassFish ya incluye JAX-RS) |
+| (USU) Gestión de usuarios | ✅ | `UsuarioFacade.guardarUsuario` / `cambiarEstadoUsuario` + `UNIQUE(username)` en BD + `data-validar-clave` en `app.js` |
+
+Además, las validaciones de formulario se repiten en **tres niveles**: navegador (HTML5 + `app.js`),
+Fachada (Java, la que manda) y BD (`CHECK` / `UNIQUE`, la última barrera).
 
 ---
 
-## 16. Temas de la Unidad 2 → dónde aparecen en el código
+## 16. Unidad 2 (semanas 6 a 9 y laboratorios) → dónde aparece en el código
 
-| Tema del sílabo | Dónde mostrarlo en la exposición |
+Material revisado: teoría de las semanas 6, 7, 8 y 9 y los laboratorios "JSP, JSTL, EL y Servlets" (virtual),
+"CRUD con Login MVC + DAO + DTO + Facade" (S6), "MVC + DAO + DTO + Facade" (S7), "PDD: MVC + DAO + Singleton +
+Factory Method + Facade" (S8) y "JSP + Bootstrap + MySQL" (S9).
+
+### 16.1 Temas del sílabo
+
+| Tema | Dónde mostrarlo en la exposición |
 |---|---|
 | **Servlets** | `controller/*Servlet` con `@WebServlet`, `doGet` / `doPost`, ciclo de vida `init()` en `VentaServlet` y `ProductoServlet` |
 | **Servlet Parameters** | `request.getParameter(...)` en todos los Servlets; `init-param` `stockMinimoPorDefecto` en `ProductoServlet`; `context-param` (`igv.tasa`, `empresa.nombre`) en `web.xml` |
 | **Attributes** | *request*: `productos`, `error`; *session*: `usuarioLogueado`, `carrito`, mensajes flash; *application*: `nombreEmpresa`, `tasaIgv` (desde `AppContextListener`) |
 | **Java Server Pages** | Vistas en `/WEB-INF/views`, directivas `page`, `taglib` e `include` |
-| **JSTL** | `c:forEach`, `c:if`, `c:choose`, `c:set`, `c:remove`, `c:out`, `fmt:formatNumber` |
-| **Expression Language** | `${producto.nombre}`, `${sessionScope.carrito.total}`, `${applicationScope.nombreEmpresa}`, `${param.q}`, operadores `empty`, `not`, ternario |
+| **JSTL — core** | `c:forEach`, `c:if`, `c:choose/when/otherwise`, `c:set`, `c:remove`, `c:out`, `c:url` + `c:param`, `c:redirect` (`index.jsp`) |
+| **JSTL — fmt** | `fmt:formatNumber` (soles en todas las tablas y el comprobante) |
+| **JSTL — functions** | `fn:length` (contadores de resultados), `fn:toUpperCase`, `fn:escapeXml` |
+| **Expression Language** | `${producto.nombre}`, operadores `empty`, `not`, ternario, aritméticos (`${totalPeriodo + v.total}`) y los **4 alcances**: `pageScope` (acumulador de `venta/listar.jsp`), `requestScope` (`productos`), `sessionScope` (`usuarioLogueado`, `carrito`), `applicationScope` (`nombreEmpresa`); además `param` (`${param.q}`) |
 | **MVC** | Servlet → Fachada → DAO → JSP |
-| **DAO** | `dao/` + `dao/impl/` |
+| **DAO** | `dao/` (interfaces) + `dao/impl/` (JDBC) |
 | **DTO** | `dto/` |
-| **Façade** | `facade/` |
-| **Pattern Driven Development** | Orden de construcción DTO → DAO → Fachada → Servlet → JSP en cada módulo |
+| **Façade** | `facade/` (interfaces) + `facade/impl/` |
+| **Singleton** | `config/ConexionBD` |
+| **Factory Method** | `factory/DAOFactory` |
+| **Pattern Driven Development** | Orden de construcción DTO → DAO → `DAOFactory` → Fachada → Servlet → JSP en cada módulo |
+| **JSP + Frontend frameworks** | Bootstrap 5.3.8 (grid responsivo, `card`, `table`, `form-control`, `btn`, `alert`, `badge`, validación `was-validated`) + SweetAlert2. Angular / React / Vue se mencionan como alternativa: necesitan una API REST JSON, que llega en el Avance 3 (RN15) |
+
+### 16.2 Laboratorios → módulo del proyecto
+
+| Laboratorio | Qué pedía | Dónde está en el proyecto |
+|---|---|---|
+| Virtual — JSP, JSTL, EL y Servlets | Servlet que pone una lista en `request` y JSP con `c:forEach` | Todos los listados (`productos`, `categorias`, `usuarios`, `ventas`) |
+| Virtual — Reto 1 (usuarios que empiezan con "M") | Filtrar | Buscador `?q=` de productos (`LIKE '%q%'` por código o nombre) y de la nueva venta |
+| Virtual — Reto 2 (formulario de alta) | Formulario → Servlet → lista | Formularios de usuario, categoría y producto con PRG |
+| S6 — CRUD con Login (MVC + DAO + DTO + Facade) | Login + listar, registrar, editar, eliminar usuarios | Módulo **Usuarios** (`UsuarioServlet` → `UsuarioFacade` → `UsuarioDAO`) y Login (`LoginServlet` → `AutenticacionFacade`) |
+| S6 — Reto 1 (cerrar sesión) | `session.invalidate()` | `LogoutServlet` |
+| S6 — Reto 2 (SweetAlert + validaciones JS) | Alertas y validaciones en el navegador | `assets/js/app.js` (sección 14.1) |
+| S6 — Reto 3 (Bootstrap) | Estilos con Bootstrap | Todas las vistas con Bootstrap 5.3.8 |
+| S7 — Registro con MVC + DAO + DTO + Facade | Registrar usuario por capas | Mismo flujo en los cuatro módulos |
+| S7 — Retos (más campos, listar, editar, eliminar) | Completar el CRUD | CRUD de usuarios, categorías y productos (eliminar = baja/desactivación lógica) |
+| S8 — PDD (MVC + DAO + Singleton + Factory Method + Facade) | `Conexion` Singleton, `ProductoDAOFactory`, `ProductoFacade` + `Impl`, JSP en `/WEB-INF/views`, `index.jsp` con `c:redirect` | `ConexionBD`, `DAOFactory`, `facade/` + `facade/impl/`, `/WEB-INF/views`, `index.jsp` |
+| S9 — JSP + Bootstrap + MySQL | Registro y listado de productos con Bootstrap por CDN y `estilos.css` | Módulo de Productos con Bootstrap 5.3.8 + `assets/css/estilos.css` |
 
 ---
 
@@ -739,6 +922,16 @@ Formato de soles: `S/ <fmt:formatNumber value="${v.total}" minFractionDigits="2"
 | 13 | Después de la venta, ver Productos | Martillo 25 → 23, Brocha 35 → 34 |
 | 14 | Listado de ventas de hoy | Aparece la venta con su total |
 | 15 | Escribir tildes y ñ en una categoría | Se guarda y muestra bien (filtro UTF-8) |
+| 16 | Login como `inventario` o `vendedor` y abrir `/usuarios` | Página 403; el menú no muestra "Usuarios" |
+| 17 | Como `admin`, registrar el usuario `cajero2` (rol Vendedor, clave `caja123`) | Mensaje de éxito (SweetAlert); cerrar sesión y entrar con `cajero2 / caja123` funciona |
+| 18 | Registrar otro usuario con username `admin` | "Ya existe un usuario con el nombre de usuario admin." |
+| 19 | Formulario de usuario con claves distintas | No se envía: `app.js` marca "Las contraseñas no coinciden" |
+| 20 | Editar un usuario dejando la clave vacía | Se guardan los demás datos y la clave anterior sigue funcionando |
+| 21 | `admin` intenta desactivarse a sí mismo | "No puede desactivar su propio usuario." |
+| 22 | Desactivar a `cajero2` y tratar de entrar con él | "Usuario o contraseña incorrectos." |
+| 23 | Pulsar "Dar de baja" en un producto | SweetAlert pide confirmación; con "Cancelar" no pasa nada |
+| 24 | Formulario de producto vacío y pulsar Guardar | Bootstrap marca en rojo los campos obligatorios sin ir al servidor |
+| 25 | Abrir `http://localhost:8080/ferreteria-donpepe/` | `index.jsp` redirige con `<c:redirect>` a `/inicio` (o a `/login` si no hay sesión) |
 
 ---
 
@@ -747,4 +940,25 @@ Formato de soles: `S/ <fmt:formatNumber value="${v.total}" minFractionDigits="2"
 - Módulo de **proveedores** y **entradas de mercadería** (RN04) usando `entrada` / `detalle_entrada` con la misma transacción.
 - **API REST** con JAX-RS (`GET /api/productos`, respuesta JSON) — RN15.
 - Despliegue en **GlassFish 7.1** con *JDBC Connection Pool* y *DataSource* JNDI (reemplaza a `DriverManager`).
-- Gestión de usuarios, anulación de ventas y reportes.
+- Anulación de ventas y reportes. (La gestión de usuarios se adelantó al Avance 2.)
+
+---
+
+## 19. Laboratorios vs. proyecto: qué mejoramos (para la exposición)
+
+Mensaje para el docente: *"Aplicamos los mismos patrones de los laboratorios y además corregimos sus atajos,
+porque este sistema lo usarían varios vendedores a la vez y maneja dinero."*
+
+| En el laboratorio | En el proyecto | Por qué |
+|---|---|---|
+| Usuario y clave de MySQL escritos en `Conexion.java` | `db.properties` fuera de GitHub | La clave no queda publicada en el repositorio |
+| Singleton que guarda **un solo** `Connection` estático (S8) | Singleton que guarda la **configuración** y entrega una conexión nueva por operación | Dos usuarios a la vez sobre la misma conexión se pisan las transacciones |
+| `Statement` + `"SELECT * FROM ..."` (S8, S9) | Siempre `PreparedStatement` con `?` | Evita inyección SQL |
+| Conexiones sin cerrar | try-with-resources | No se agotan las conexiones de MySQL |
+| `catch` que solo imprime el error y devuelve `null` / `0` | `SQLException` hacia la Fachada y mensaje claro al usuario | Los errores no se esconden |
+| Contraseña en texto plano y mostrada al editar (S6) | SHA-256 y nunca se muestra | Si roban la BD no se ven las claves |
+| Precio en `double` | `BigDecimal` con `HALF_UP` | `double` acumula errores de redondeo con dinero |
+| `DELETE FROM usuario` (S6) | Baja / desactivación lógica | Las ventas antiguas siguen apuntando al producto o usuario |
+| JSP en `webapp/` accesibles directamente (S6, S7, S9) | JSP en `/WEB-INF/views` (como S8) | Siempre pasan por el Servlet (MVC estricto) |
+| `alert()` de JavaScript | SweetAlert2 + validación Bootstrap | Reto 2 del laboratorio S6 |
+| Fachada que solo reenvía al DAO | Fachada con reglas de negocio (RN01–RN14) y transacción | Es el lugar correcto para la lógica de negocio |
