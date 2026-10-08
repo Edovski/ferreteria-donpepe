@@ -3,11 +3,12 @@ package pe.utp.ferreteria.facade;
 import java.util.List;
 import pe.utp.ferreteria.dto.CategoriaDTO;
 import pe.utp.ferreteria.dto.ProductoDTO;
+import pe.utp.ferreteria.dto.ResumenInicioDTO;
 import pe.utp.ferreteria.util.ReglaNegocioException;
 
 /**
- * Patrón FAÇADE (interfaz): punto único de los Servlets hacia el inventario (categorías; productos en la
- * Fase 5 y resumen del inicio en la Fase 7). La implementación está en facade.impl.InventarioFacadeImpl.
+ * Patrón FAÇADE (interfaz): punto único de los Servlets hacia el inventario (categorías, productos y
+ * resumen del panel de inicio). La implementación está en facade.impl.InventarioFacadeImpl.
  */
 public interface InventarioFacade {
 
@@ -37,4 +38,9 @@ public interface InventarioFacade {
 
     /** Baja lógica (estado = 'BAJA'). */
     void darDeBajaProducto(int id) throws ReglaNegocioException;
+
+    // ---- Panel de inicio
+
+    /** Une dos subsistemas (productos y ventas) en un solo resumen: el Servlet no sabe de dónde sale cada dato. */
+    ResumenInicioDTO obtenerResumenInicio();
 }

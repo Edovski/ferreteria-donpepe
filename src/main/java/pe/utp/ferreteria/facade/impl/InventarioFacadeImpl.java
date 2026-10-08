@@ -8,8 +8,10 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import pe.utp.ferreteria.dao.CategoriaDAO;
 import pe.utp.ferreteria.dao.ProductoDAO;
+import pe.utp.ferreteria.dao.VentaDAO;
 import pe.utp.ferreteria.dto.CategoriaDTO;
 import pe.utp.ferreteria.dto.ProductoDTO;
+import pe.utp.ferreteria.dto.ResumenInicioDTO;
 import pe.utp.ferreteria.facade.InventarioFacade;
 import pe.utp.ferreteria.factory.DAOFactory;
 import pe.utp.ferreteria.util.ReglaNegocioException;
@@ -27,6 +29,7 @@ public class InventarioFacadeImpl implements InventarioFacade {
 
     private final CategoriaDAO categoriaDAO = DAOFactory.crearCategoriaDAO();
     private final ProductoDAO productoDAO = DAOFactory.crearProductoDAO();
+    private final VentaDAO ventaDAO = DAOFactory.crearVentaDAO();
 
     // ---------------------------------------------------------------- Categorías
 
@@ -179,6 +182,24 @@ public class InventarioFacadeImpl implements InventarioFacade {
             productoDAO.darDeBaja(id);
         } catch (SQLException e) {
             throw errorBD("dar de baja el producto " + id, e);
+        }
+    }
+
+    // ---------------------------------------------------------------- Panel de inicio
+
+    @Override
+    public ResumenInicioDTO obtenerResumenInicio() {
+        try {
+            ResumenInicioDTO resumen = new ResumenInicioDTO();
+            List<ProductoDTO> stockBajo = productoDAO.listarStockBajo();   // RN09
+            resumen.setProductosActivos(productoDAO.contarActivos());
+            resumen.setListaStockBajo(stockBajo);
+            resumen.setProductosStockBajo(stockBajo.size());
+            resumen.setVentasHoy(ventaDAO.contarVentasDelDia());
+            resumen.setMontoVentasHoy(ventaDAO.montoVentasDelDia());
+            return resumen;
+        } catch (SQLException e) {
+            throw errorBD("obtener el resumen de inicio", e);
         }
     }
 
