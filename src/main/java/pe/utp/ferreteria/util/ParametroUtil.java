@@ -38,6 +38,19 @@ public final class ParametroUtil {
         }
     }
 
+    /** Número entero que puede faltar; null si viene vacío o no es un número (para validar RN02). */
+    public static Integer enteroOpcional(HttpServletRequest req, String nombre) {
+        String valor = texto(req, nombre);
+        if (valor == null) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(valor);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     /** Número decimal (dinero); null si falta o no es un número. Acepta coma o punto decimal. */
     public static BigDecimal decimal(HttpServletRequest req, String nombre) {
         String valor = texto(req, nombre);
