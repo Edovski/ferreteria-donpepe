@@ -25,6 +25,11 @@
         <param-name>comprobante.serie</param-name>
         <param-value>B001</param-value>
     </context-param>
+    <!-- Idioma de JSTL fmt (fechas y números) fijo para todos los navegadores: español de Perú -->
+    <context-param>
+        <param-name>jakarta.servlet.jsp.jstl.fmt.locale</param-name>
+        <param-value>es_PE</param-value>
+    </context-param>
 
     <!-- Filtros: se declaran aquí (y no con anotación) para garantizar el orden -->
     <filter>
