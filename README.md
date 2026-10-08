@@ -17,7 +17,7 @@ Módulos: autenticación, usuarios, categorías, productos, ventas y panel de in
 1. Crear la base de datos: ejecutar `database/ferreteria_donpepe.sql` en MySQL 8.
 2. Copiar `src/main/resources/db.properties.example` como `db.properties` y poner tu usuario y clave de MySQL.
 3. `mvn clean package` → se genera `target/ferreteria-donpepe.war`.
-4. Desplegar en Tomcat 10.1 (VS Code con *Community Server Connectors*, o NetBeans: Ejecutar proyecto).
+4. Desplegar en Tomcat 10.1 desde VS Code con la extensión *Community Server Connectors* (panel *Servers* → *Add Deployment* → el `.war`).
 5. Abrir `http://localhost:8080/ferreteria-donpepe/`
 
 ## Usuarios de prueba
