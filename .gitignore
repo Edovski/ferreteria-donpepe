@@ -1,0 +1,20 @@
+# Maven
+target/
+
+# Credenciales locales de MySQL (cada integrante tiene la suya)
+src/main/resources/db.properties
+
+# NetBeans
+nbproject/private/
+nbactions.xml
+nb-configuration.xml
+
+# VS Code / IntelliJ
+.vscode/
+.idea/
+*.iml
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
