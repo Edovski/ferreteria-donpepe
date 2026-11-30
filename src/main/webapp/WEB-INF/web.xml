@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Descriptor de despliegue Jakarta EE 10 (Servlet 6.0) -->
+<!-- Descriptor de despliegue Jakarta EE 10 (Servlet 6.0). Servidor: Eclipse GlassFish 7.1 -->
 <web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
@@ -30,6 +30,45 @@
         <param-name>jakarta.servlet.jsp.jstl.fmt.locale</param-name>
         <param-value>es_PE</param-value>
     </context-param>
+
+    <!-- ================= Jakarta Faces (JSF) ================= -->
+    <!-- Development muestra errores detallados en la página; para producción cambiar a Production. -->
+    <context-param>
+        <param-name>jakarta.faces.PROJECT_STAGE</param-name>
+        <param-value>Development</param-value>
+    </context-param>
+    <context-param>
+        <param-name>jakarta.faces.FACELETS_SKIP_COMMENTS</param-name>
+        <param-value>true</param-value>
+    </context-param>
+    <!-- Campos vacíos llegan como null (no como ""): así funcionan bien los Integer y BigDecimal -->
+    <context-param>
+        <param-name>jakarta.faces.INTERPRET_EMPTY_STRING_SUBMITTED_VALUES_AS_NULL</param-name>
+        <param-value>true</param-value>
+    </context-param>
+    <!-- Ciclo de vida de JSF en el log del servidor (CicloVidaListener). true solo para la exposición. -->
+    <context-param>
+        <param-name>ferreteria.LOG_CICLO_VIDA</param-name>
+        <param-value>false</param-value>
+    </context-param>
+
+    <!-- ================= API REST ================= -->
+    <!-- Clave que deben enviar los sistemas externos en la cabecera X-API-Key para crear, modificar o
+         consultar ventas (ApiKeyFilter). Las consultas GET de productos y categorías son públicas (RN15). -->
+    <context-param>
+        <param-name>api.clave</param-name>
+        <param-value>donpepe-2026</param-value>
+    </context-param>
+
+    <servlet>
+        <servlet-name>FacesServlet</servlet-name>
+        <servlet-class>jakarta.faces.webapp.FacesServlet</servlet-class>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>FacesServlet</servlet-name>
+        <url-pattern>*.xhtml</url-pattern>
+    </servlet-mapping>
 
     <!-- Filtros: se declaran aquí (y no con anotación) para garantizar el orden -->
     <filter>
@@ -75,6 +114,11 @@
         <welcome-file>index.jsp</welcome-file>
     </welcome-file-list>
 
+    <!-- Vista JSF vencida (por ejemplo, la sesión expiró con la página abierta): vuelve al inicio -->
+    <error-page>
+        <exception-type>jakarta.faces.application.ViewExpiredException</exception-type>
+        <location>/inicio</location>
+    </error-page>
     <error-page>
         <error-code>403</error-code>
         <location>/WEB-INF/views/error/403.jsp</location>

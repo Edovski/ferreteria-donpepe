@@ -9,6 +9,7 @@
  *   <form data-validar-clave>                              -> los campos clave y claveRepetida deben coincidir
  *   [data-aviso-precio]                                     -> aviso si precioVenta < precioCompra
  *   <button data-imprimir>                                  -> imprime la página (comprobante)
+ *   <h:commandButton p:data-confirmar-clic="¿Seguro?">      -> confirmación en botones de JSF (también AJAX)
  *
  * Importante: esto solo AYUDA al usuario. Las reglas se vuelven a validar en Java (Fachada) y en la BD.
  */
@@ -113,6 +114,50 @@
             confirmarEnvio(formulario);
         }
     });
+
+    /*
+     * 5. Confirmación en botones de JSF (data-confirmar-clic). JSF envía el formulario desde el propio botón
+     * (y en AJAX desde su onclick), por eso se intercepta el clic en la fase de CAPTURA, antes que JSF.
+     * Si el usuario acepta, se repite el clic y esta vez se deja pasar.
+     */
+    document.addEventListener('click', function (evento) {
+        const boton = evento.target.closest('[data-confirmar-clic]');
+        if (!boton || boton.disabled) {
+            return;
+        }
+        if (boton.dataset.confirmado === 'si') {
+            delete boton.dataset.confirmado;
+            return;
+        }
+        evento.preventDefault();
+        evento.stopImmediatePropagation();
+        const continuar = function () {
+            boton.dataset.confirmado = 'si';
+            boton.click();
+        };
+        const pregunta = boton.dataset.confirmarClic;
+        if (!hayAlertas) {
+            if (window.confirm(pregunta)) {
+                continuar();
+            }
+            return;
+        }
+        Swal.fire({
+            icon: 'warning',
+            title: '¿Está seguro?',
+            text: pregunta,
+            showCancelButton: true,
+            confirmButtonText: 'Sí, continuar',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: COLOR_PRINCIPAL,
+            cancelButtonColor: '#6c757d',
+            reverseButtons: true
+        }).then(function (resultado) {
+            if (resultado.isConfirmed) {
+                continuar();
+            }
+        });
+    }, true);
 
     /* Botón Imprimir del comprobante (data-imprimir): sin JavaScript dentro de la JSP. */
     document.addEventListener('click', function (evento) {

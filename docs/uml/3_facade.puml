@@ -1,0 +1,94 @@
+@startuml
+!include estilo.iuml
+skinparam nodesep 30
+interface AutenticacionFacade <<Façade>> {
+  + iniciarSesion(username, password) : UsuarioDTO
+}
+interface UsuarioFacade <<Façade>> {
+  + listarUsuarios() : List<UsuarioDTO>
+  + listarRoles() : List<RolDTO>
+  + obtenerUsuario(id) : UsuarioDTO
+  + guardarUsuario(u, clave, claveRepetida) : int
+  + cambiarEstadoUsuario(id, estado, idLogueado) : void
+}
+interface InventarioFacade <<Façade>> {
+  + listarCategorias() : List<CategoriaDTO>
+  + listarCategoriasActivas() : List<CategoriaDTO>
+  + obtenerCategoria(id) : CategoriaDTO
+  + guardarCategoria(c) : void
+  + cambiarEstadoCategoria(id, estado) : void
+  + listarProductos(filtro) : List<ProductoDTO>
+  + obtenerProducto(id) : ProductoDTO
+  + guardarProducto(p) : void
+  + darDeBajaProducto(id) : void
+  + obtenerResumenInicio() : ResumenInicioDTO
+}
+interface VentaFacade <<Façade>> {
+  + buscarProductosParaVenta(filtro) : List<ProductoDTO>
+  + listarClientes() : List<ClienteDTO>
+  + agregarAlCarrito(carrito, idProducto, cantidad) : void
+  + quitarDelCarrito(carrito, idProducto) : void
+  + calcularTotales(carrito) : void
+  + confirmarVenta(carrito, idCliente, vendedor) : VentaDTO
+  + listarVentas(desde, hasta) : List<VentaDTO>
+  + obtenerVenta(id) : VentaDTO
+}
+interface EntradaFacade <<Façade>> {
+  + listarProveedores() : List<ProveedorDTO>
+  + guardarProveedor(p) : void
+  + cambiarEstadoProveedor(id, estado) : void
+  + buscarProductosParaEntrada(filtro) : List<ProductoDTO>
+  + agregarDetalle(borrador, idProducto, cantidad, costo) : void
+  + quitarDetalle(borrador, idProducto) : void
+  + registrarEntrada(borrador, usuario) : EntradaDTO
+  + listarEntradas(desde, hasta) : List<EntradaDTO>
+  + obtenerEntrada(id) : EntradaDTO
+}
+class AutenticacionFacadeImpl {
+  - usuarioDAO : UsuarioDAO
+}
+class UsuarioFacadeImpl {
+  - usuarioDAO : UsuarioDAO
+}
+class InventarioFacadeImpl {
+  - categoriaDAO : CategoriaDAO
+  - productoDAO : ProductoDAO
+  - ventaDAO : VentaDAO
+}
+class VentaFacadeImpl {
+  - tasaIgv : BigDecimal
+  - serieComprobante : String
+  - productoDAO : ProductoDAO
+  - clienteDAO : ClienteDAO
+  - ventaDAO : VentaDAO
+  + VentaFacadeImpl(tasaIgv, serie)
+}
+class EntradaFacadeImpl {
+  - proveedorDAO : ProveedorDAO
+  - productoDAO : ProductoDAO
+  - entradaDAO : EntradaDAO
+}
+class ReglaNegocioException <<util>> {
+  - codigo : String
+  + getCodigo() : String
+}
+class FachadaProducer <<CDI @ApplicationScoped>> {
+  + crearInventarioFacade() : InventarioFacade
+  + crearEntradaFacade() : EntradaFacade
+}
+class DAOFactory <<Factory Method>>
+AutenticacionFacade <|.. AutenticacionFacadeImpl
+UsuarioFacade <|.. UsuarioFacadeImpl
+InventarioFacade <|.. InventarioFacadeImpl
+VentaFacade <|.. VentaFacadeImpl
+EntradaFacade <|.. EntradaFacadeImpl
+VentaFacadeImpl ..> DAOFactory : crearXxxDAO()
+EntradaFacadeImpl ..> DAOFactory : crearXxxDAO()
+Exception <|-- ReglaNegocioException
+InventarioFacadeImpl -[hidden]down- Exception
+InventarioFacade ..> ReglaNegocioException : <<throws>>
+AutenticacionFacadeImpl -[hidden]down- VentaFacade
+UsuarioFacadeImpl -[hidden]down- EntradaFacade
+FachadaProducer .up.> InventarioFacadeImpl : <<@Produces>>
+FachadaProducer .up.> EntradaFacadeImpl : <<@Produces>>
+@enduml

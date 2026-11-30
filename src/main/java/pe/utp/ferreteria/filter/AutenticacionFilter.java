@@ -9,7 +9,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
-import java.util.Set;
 import pe.utp.ferreteria.dto.UsuarioDTO;
 
 /**
@@ -20,8 +19,8 @@ import pe.utp.ferreteria.dto.UsuarioDTO;
  */
 public class AutenticacionFilter implements Filter {
 
-    /** Acciones de /productos que cambian datos: solo Administrador y Encargado de inventario. */
-    private static final Set<String> ACCIONES_EDICION_PRODUCTO = Set.of("nuevo", "editar", "guardar", "baja");
+    /** Única página JSF de inventario que también puede ver el Vendedor (solo consulta). */
+    private static final String VISTA_PRODUCTOS = "/inventario/productos.xhtml";
 
     @Override
     public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
@@ -42,7 +41,7 @@ public class AutenticacionFilter implements Filter {
             return;
         }
 
-        if (!tienePermiso(usuario, ruta, request)) {
+        if (!tienePermiso(usuario, ruta)) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
             return;
         }
@@ -52,25 +51,26 @@ public class AutenticacionFilter implements Filter {
         chain.doFilter(request, response);
     }
 
+    /**
+     * Públicas: login, archivos estáticos, recursos de JSF (jakarta.faces.resource, p. ej. faces.js para AJAX)
+     * y la API REST, que tiene su propia seguridad sin sesión (api.ApiKeyFilter).
+     */
     private boolean esPublica(String ruta) {
-        return ruta.equals("/login") || ruta.startsWith("/assets/") || ruta.equals("/favicon.ico");
+        return ruta.equals("/login") || ruta.startsWith("/assets/") || ruta.equals("/favicon.ico")
+                || ruta.startsWith("/jakarta.faces.resource/") || ruta.startsWith("/api/");
     }
 
-    private boolean tienePermiso(UsuarioDTO u, String ruta, HttpServletRequest request) {
+    private boolean tienePermiso(UsuarioDTO u, String ruta) {
         if (esModulo(ruta, "/usuarios")) {
             return u.isAdministrador();
-        }
-        if (esModulo(ruta, "/categorias")) {
-            return u.isAdministrador() || u.isEncargadoInventario();
         }
         if (esModulo(ruta, "/ventas")) {
             return u.isAdministrador() || u.isVendedor();
         }
-        if (esModulo(ruta, "/productos")) {
-            String accion = request.getParameter("accion");   // null = listar
-            boolean cambiaDatos = "POST".equalsIgnoreCase(request.getMethod())
-                    || (accion != null && ACCIONES_EDICION_PRODUCTO.contains(accion));
-            return !cambiaDatos || u.isAdministrador() || u.isEncargadoInventario();
+        if (ruta.startsWith("/inventario/")) {
+            // Páginas JSF de inventario: el Vendedor solo puede ver la lista de productos. Las acciones
+            // de esa página (dar de baja) se vuelven a validar en el Managed Bean (ProductoBean).
+            return ruta.equals(VISTA_PRODUCTOS) || u.isAdministrador() || u.isEncargadoInventario();
         }
         return true; // /inicio, /logout y el resto: cualquier usuario con sesión
     }

@@ -1,0 +1,110 @@
+<!--
+    Formulario de producto en JSF (nuevo o editar). Temas:
+    - f:metadata + f:viewParam + f:viewAction: lee ?id= de la URL y carga el producto (navegación GET).
+    - Validadores estándar de JSF: required, f:validateLength, f:validateRegex, f:validateLongRange,
+      f:validateDoubleRange; los textos de error vienen del Resource Bundle (#{msg[...]}).
+    - h:selectOneMenu + f:selectItems con las categorías activas.
+    - action="#{productoFormBean.guardar}" devuelve "listaProductos" (regla de navegación en faces-config.xml).
+-->
+<ui:composition template="/WEB-INF/plantillas/plantilla.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="jakarta.faces.passthrough">
+    <ui:param name="modulo" value="productos"/>
+    <ui:define name="metadata">
+        <f:metadata>
+            <f:viewParam name="id" value="#{productoFormBean.id}"/>
+            <f:viewAction action="#{productoFormBean.cargar}"/>
+        </f:metadata>
+    </ui:define>
+    <ui:define name="titulo">#{productoFormBean.nuevo ? msg['producto.tituloNuevo'] : msg['producto.tituloEditar']}</ui:define>
+    <ui:define name="contenido">
+        <h1 class="h3 titulo-pagina mb-3">#{productoFormBean.nuevo ? msg['producto.tituloNuevo'] : msg['producto.tituloEditar']}</h1>
+
+        <h:form id="formProducto" rendered="#{not empty productoFormBean.producto}" styleClass="card" p:novalidate="novalidate">
+            <div class="card-body row g-3">
+                <div class="col-md-3">
+                    <h:outputLabel for="codigo" value="#{msg['producto.codigo']} *" styleClass="form-label"/>
+                    <h:inputText id="codigo" value="#{productoFormBean.producto.codigo}" styleClass="form-control text-uppercase"
+                                 required="true" requiredMessage="#{msg['validacion.requerido']}">
+                        <f:validateLength maximum="20"/>
+                        <f:validateRegex pattern="[A-Za-z0-9-]+"/>
+                    </h:inputText>
+                    <h:message for="codigo" styleClass="invalid-feedback d-block"/>
+                </div>
+                <div class="col-md-9">
+                    <h:outputLabel for="nombre" value="#{msg['producto.nombre']} *" styleClass="form-label"/>
+                    <h:inputText id="nombre" value="#{productoFormBean.producto.nombre}" styleClass="form-control"
+                                 required="true" requiredMessage="#{msg['validacion.requerido']}">
+                        <f:validateLength maximum="120"/>
+                    </h:inputText>
+                    <h:message for="nombre" styleClass="invalid-feedback d-block"/>
+                </div>
+                <div class="col-md-4">
+                    <h:outputLabel for="categoria" value="#{msg['producto.categoria']} *" styleClass="form-label"/>
+                    <h:selectOneMenu id="categoria" value="#{productoFormBean.producto.idCategoria}" styleClass="form-select"
+                                     required="true" requiredMessage="#{msg['validacion.requerido']}">
+                        <f:selectItem itemLabel="#{msg['comun.seleccione']}" itemValue="#{null}" noSelectionOption="true"/>
+                        <f:selectItems value="#{productoFormBean.categorias}" var="c"
+                                       itemValue="#{c.idCategoria}" itemLabel="#{c.nombre}"/>
+                    </h:selectOneMenu>
+                    <h:message for="categoria" styleClass="invalid-feedback d-block"/>
+                </div>
+                <div class="col-md-4">
+                    <h:outputLabel for="marca" value="#{msg['producto.marca']}" styleClass="form-label"/>
+                    <h:inputText id="marca" value="#{productoFormBean.producto.marca}" styleClass="form-control">
+                        <f:validateLength maximum="60"/>
+                    </h:inputText>
+                    <h:message for="marca" styleClass="invalid-feedback d-block"/>
+                </div>
+                <div class="col-md-4">
+                    <h:outputLabel for="unidad" value="#{msg['producto.unidad']}" styleClass="form-label"/>
+                    <h:inputText id="unidad" value="#{productoFormBean.producto.unidadMedida}" styleClass="form-control text-uppercase">
+                        <f:validateLength maximum="20"/>
+                    </h:inputText>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <h:outputLabel for="precioCompra" value="#{msg['producto.precioCompra']} (S/) *" styleClass="form-label"/>
+                    <h:inputText id="precioCompra" value="#{productoFormBean.producto.precioCompra}" styleClass="form-control"
+                                 required="true" requiredMessage="#{msg['validacion.requerido']}"
+                                 converterMessage="#{msg['validacion.numero']}" p:type="number" p:step="0.01" p:min="0.01">
+                        <f:validateDoubleRange minimum="0.01"/>
+                    </h:inputText>
+                    <h:message for="precioCompra" styleClass="invalid-feedback d-block"/>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <h:outputLabel for="precioVenta" value="#{msg['producto.precioVenta']} (S/) *" styleClass="form-label"/>
+                    <h:inputText id="precioVenta" value="#{productoFormBean.producto.precioVenta}" styleClass="form-control"
+                                 required="true" requiredMessage="#{msg['validacion.requerido']}"
+                                 converterMessage="#{msg['validacion.numero']}" p:type="number" p:step="0.01" p:min="0.01">
+                        <f:validateDoubleRange minimum="0.01"/>
+                    </h:inputText>
+                    <h:message for="precioVenta" styleClass="invalid-feedback d-block"/>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <h:outputLabel for="stock" value="#{msg['producto.stock']} *" styleClass="form-label"/>
+                    <h:inputText id="stock" value="#{productoFormBean.producto.stock}" styleClass="form-control"
+                                 required="true" requiredMessage="#{msg['validacion.requerido']}"
+                                 converterMessage="#{msg['validacion.entero']}" p:type="number" p:min="0">
+                        <f:validateLongRange minimum="0"/>
+                    </h:inputText>
+                    <h:message for="stock" styleClass="invalid-feedback d-block"/>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <h:outputLabel for="stockMinimo" value="#{msg['producto.stockMinimo']}" styleClass="form-label"/>
+                    <h:inputText id="stockMinimo" value="#{productoFormBean.producto.stockMinimo}" styleClass="form-control"
+                                 converterMessage="#{msg['validacion.entero']}" p:type="number" p:min="0">
+                        <f:validateLongRange minimum="0"/>
+                    </h:inputText>
+                    <h:message for="stockMinimo" styleClass="invalid-feedback d-block"/>
+                </div>
+            </div>
+            <div class="card-footer d-flex justify-content-end gap-2">
+                <h:button outcome="productos" value="#{msg['comun.cancelar']}" styleClass="btn btn-outline-secondary"/>
+                <h:commandButton value="#{msg['comun.guardar']}" action="#{productoFormBean.guardar}" styleClass="btn btn-primario"/>
+            </div>
+        </h:form>
+    </ui:define>
+</ui:composition>

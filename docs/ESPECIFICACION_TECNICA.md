@@ -1,4 +1,9 @@
-# Especificación técnica del código — Avance del Proyecto Final 2
+# Especificación técnica del código — Proyecto Final
+
+> Este documento nació en el Avance 2 (secciones 1 a 19). La **sección 20** describe lo que se agregó para el
+> Proyecto Final: módulo de inventario en **JSF**, **API REST**, **entradas de mercadería** y despliegue en
+> **GlassFish 7.1**. Donde la sección 20 contradiga a las anteriores, manda la sección 20 (por ejemplo, Productos y
+> Categorías ya no son Servlets + JSP).
 
 **Proyecto:** Sistema Web de Gestión de Inventario y Control de Ventas — Ferretería "Don Pepe"
 **Curso:** Desarrollo Web Integrado — Sección 42877 (UTP) · Docente: Christiam Giovanni Calero Solano
@@ -60,7 +65,7 @@ API REST (RN15), reportes y despliegue en GlassFish. Las tablas de proveedores y
 | Jakarta EE 10 | Servlet 6.0, Pages (JSP) 3.1, Expression Language 5.0, Standard Tag Library (JSTL) 3.0 — todas especificaciones de Jakarta EE 10. **Siempre `import jakarta.*`, nunca `javax.*`**. |
 | Servidor distinto a Tomcat | **Eclipse GlassFish 7.1** (sustentación en el documento técnico). Para este avance se permite Tomcat → usamos **Apache Tomcat 10.1** (implementa exactamente Servlet 6.0 / JSP 3.1 / EL 5.0 = Jakarta EE 10). |
 | MySQL 8 | Script `database/ferreteria_donpepe.sql` (probado en MySQL 8.0). Driver `com.mysql:mysql-connector-j:26.7.0` (la misma versión de los laboratorios). |
-| Git + GitHub | Repositorio del equipo, flujo de ramas en `docs/PLAN_DE_TRABAJO.md`. |
+| Git + GitHub | Repositorio del equipo, flujo de ramas en `README.md`. |
 | Demo en VS Code + Tomcat | El docente acepta **VS Code** para programar y para la exposición (Tomcat 10.1 con la extensión *Community Server Connectors*). Como el proyecto es **Maven**, también se abre sin cambios en NetBeans o IntelliJ (los laboratorios aceptan cualquiera de los tres). |
 
 > **Tomcat no trae JSTL.** Por eso el `pom.xml` incluye la API e implementación de JSTL 3.0 con scope `compile`.
@@ -963,3 +968,53 @@ porque este sistema lo usarían varios vendedores a la vez y maneja dinero."*
 | JSP en `webapp/` accesibles directamente (S6, S7, S9) | JSP en `/WEB-INF/views` (como S8) | Siempre pasan por el Servlet (MVC estricto) |
 | `alert()` de JavaScript | SweetAlert2 + validación Bootstrap | Reto 2 del laboratorio S6 |
 | Fachada que solo reenvía al DAO | Fachada con reglas de negocio (RN01–RN14) y transacción | Es el lugar correcto para la lógica de negocio |
+
+---
+
+## 20. Proyecto Final: JSF, API REST y entradas de mercadería
+
+### 20.1 Qué cambió
+
+| Antes (Avance 2) | Ahora (Proyecto Final) |
+|---|---|
+| Productos y Categorías con `ProductoServlet` / `CategoriaServlet` y JSP | Páginas JSF en `/inventario/*.xhtml` con Managed Beans (los Servlets y JSP se eliminaron) |
+| Tablas `proveedor`, `entrada`, `detalle_entrada` sin módulo | Módulo de proveedores y entradas (RN04) con `EntradaFacade` transaccional |
+| API REST planificada (RN15) | API REST `/api/v1` con JAX-RS + JSON-B |
+| `new XxxFacadeImpl()` en cada controlador | Servlets igual; Managed Beans y recursos REST reciben la fachada con `@Inject` (CDI, `FachadaProducer`) |
+| Tomcat 10.1 para la demo | **GlassFish 7.1** (servidor de aplicaciones Jakarta EE 10 completo); `pom.xml` con `jakarta.jakartaee-api` *provided* |
+| Conexión solo con `DriverManager` | `DriverManager` o pool del servidor por JNDI (`db.jndi=jdbc/ferreteria`) |
+
+### 20.2 Temas de las Unidades 3 y 4 → dónde están
+
+| Tema del sílabo | Dónde |
+|---|---|
+| JSF Overview y Architecture | `FacesServlet` en `web.xml` (Front Controller, `*.xhtml`); vistas en `inventario/`; beans en `bean/` |
+| Life Cycle | `bean/CicloVidaListener` (PhaseListener en `faces-config.xml`; activar con `ferreteria.LOG_CICLO_VIDA=true`); `@PostConstruct`; `f:viewAction` (fase Invoke Application) |
+| Managed Beans | `@Named` + `@RequestScoped` (`EntradaDetalleBean`), `@ViewScoped` (`ProductoBean`, `ProductoFormBean`, `CategoriaBean`, `ProveedorBean`, `EntradaListaBean`, `EntradaNuevaBean`), `@SessionScoped` (`IdiomaBean`) |
+| Page Navigation | Implícita (`h:link outcome="producto"`), reglas en `faces-config.xml` (`listaProductos`, `listaEntradas`, `verEntrada` con `redirect-param`), `f:viewParam`, `faces-redirect=true` |
+| Tag Library | `h:` (form, inputText, selectOneMenu, dataTable, commandButton, link, message, outputFormat), `f:` (ajax, convertNumber, convertDateTime, validate*, param, viewParam, metadata), `ui:` (composition, define, insert, include, param, repeat), passthrough `p:` |
+| Expression Language | `#{...}` diferido; métodos con parámetros `#{productoBean.darDeBaja(p)}`; operadores ternarios; `#{msg['clave']}`; objetos implícitos `sessionScope`, `applicationScope`, `facesContext`, `request` |
+| Data Tables | `h:dataTable` con `f:facet name="header"`, `columnClasses`, paginación con `first`/`rows` y AJAX |
+| JSF & Frontend Frameworks | Bootstrap 5.3.8 + Bootstrap Icons + SweetAlert2 en la plantilla; `data-confirmar-clic` en `app.js` |
+| Resource Bundles | `i18n/mensajes.properties` (es), `mensajes_es.properties`, `mensajes_en.properties`; `faces-config.xml` (`var=msg`, `locale-config`); botón ES / EN |
+| Facelets Tags | `WEB-INF/plantillas/plantilla.xhtml` (Composite View), `menu.xhtml`, `mensajes.xhtml` |
+| Web Apps Deployment | WAR con Maven; `glassfish-web.xml` (context root); `PROJECT_STAGE`; pool JDBC + JNDI; `asadmin` (README) |
+| RESTful APIs Foundation, JSON | `api/ApiAplicacion` (`@ApplicationPath("api/v1")`), recursos `@Path`, `@GET/@POST/@PUT/@DELETE`, `@PathParam`, `@QueryParam`, JSON-B en los DTO |
+| RESTful Conventions & Best Practices | Ver `docs/API_REST.md`: plural, versión, sub-recursos, códigos HTTP, `Location`, errores uniformes (`ErrorApiMapper`), `X-API-Key` (`ApiKeyFilter`), CORS |
+
+### 20.3 Nuevas reglas de acceso (`AutenticacionFilter`)
+
+- `/inventario/productos.xhtml`: todos los roles (el Vendedor no ve los botones y `ProductoBean.darDeBaja` vuelve a validar el rol).
+- Resto de `/inventario/*`: Administrador y Encargado de inventario (si no, 403).
+- `/api/*` y `/jakarta.faces.resource/*`: no usan la sesión; la API tiene su propia seguridad (`ApiKeyFilter`).
+
+### 20.4 Pruebas realizadas (GlassFish 7.1.1 + MySQL 8.0)
+
+- API: 200, 201 + Location, 204, 400 (regla de negocio, fecha y JSON mal escrito), 401, 404 y 409 verificados con curl.
+- JSF (navegador): búsqueda AJAX y paginación; validaciones con mensajes del bundle; guardar con mensaje en Flash
+  y SweetAlert; `?id=999` vuelve a la lista con error; dar de baja con confirmación; categorías y proveedores;
+  entrada con dos productos, quitar línea, proveedor obligatorio, registro que aumenta el stock y redirige al detalle;
+  cambio de idioma; Vendedor bloqueado (403) en categorías, formulario y entradas; sin sesión → login.
+- Las páginas JSP (inicio, ventas, usuarios) siguen funcionando con el nuevo menú.
+- Pool JNDI `jdbc/ferreteria` creado con `asadmin` y usado por la aplicación.
+

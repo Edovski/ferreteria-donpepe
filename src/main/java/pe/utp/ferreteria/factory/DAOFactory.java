@@ -3,12 +3,16 @@ package pe.utp.ferreteria.factory;
 import pe.utp.ferreteria.config.ConexionBD;
 import pe.utp.ferreteria.dao.CategoriaDAO;
 import pe.utp.ferreteria.dao.ClienteDAO;
+import pe.utp.ferreteria.dao.EntradaDAO;
 import pe.utp.ferreteria.dao.ProductoDAO;
+import pe.utp.ferreteria.dao.ProveedorDAO;
 import pe.utp.ferreteria.dao.UsuarioDAO;
 import pe.utp.ferreteria.dao.VentaDAO;
 import pe.utp.ferreteria.dao.impl.CategoriaDAOImpl;
 import pe.utp.ferreteria.dao.impl.ClienteDAOImpl;
+import pe.utp.ferreteria.dao.impl.EntradaDAOImpl;
 import pe.utp.ferreteria.dao.impl.ProductoDAOImpl;
+import pe.utp.ferreteria.dao.impl.ProveedorDAOImpl;
 import pe.utp.ferreteria.dao.impl.UsuarioDAOImpl;
 import pe.utp.ferreteria.dao.impl.VentaDAOImpl;
 
@@ -75,6 +79,20 @@ public final class DAOFactory {
     public static VentaDAO crearVentaDAO() {
         return switch (TIPO_BD) {
             case "mysql" -> new VentaDAOImpl();
+            default -> throw new IllegalArgumentException("Base de datos no soportada: " + TIPO_BD);
+        };
+    }
+
+    public static ProveedorDAO crearProveedorDAO() {
+        return switch (TIPO_BD) {
+            case "mysql" -> new ProveedorDAOImpl();
+            default -> throw new IllegalArgumentException("Base de datos no soportada: " + TIPO_BD);
+        };
+    }
+
+    public static EntradaDAO crearEntradaDAO() {
+        return switch (TIPO_BD) {
+            case "mysql" -> new EntradaDAOImpl();
             default -> throw new IllegalArgumentException("Base de datos no soportada: " + TIPO_BD);
         };
     }

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Configuración de Jakarta Faces 4.0 (JSF) -->
+<faces-config xmlns="https://jakarta.ee/xml/ns/jakartaee"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-facesconfig_4_0.xsd"
+              version="4.0">
+
+    <application>
+        <!-- JSF Resource Bundles: idiomas soportados; el idioma elegido lo fija <f:view locale="..."> -->
+        <locale-config>
+            <default-locale>es</default-locale>
+            <supported-locale>en</supported-locale>
+        </locale-config>
+        <!-- Archivos i18n/mensajes.properties y i18n/mensajes_en.properties; en las vistas: #{msg['clave']} -->
+        <resource-bundle>
+            <base-name>i18n.mensajes</base-name>
+            <var>msg</var>
+        </resource-bundle>
+    </application>
+
+    <!-- Ciclo de vida: registra en el log las 6 fases (si ferreteria.LOG_CICLO_VIDA = true en web.xml) -->
+    <lifecycle>
+        <phase-listener>pe.utp.ferreteria.bean.CicloVidaListener</phase-listener>
+    </lifecycle>
+
+    <!--
+        JSF PAGE NAVIGATION — reglas explícitas. Los beans devuelven un "resultado" (outcome) y aquí se decide
+        a qué vista ir. <redirect/> aplica Post/Redirect/Get: el navegador pide la nueva página con GET.
+        (Además se usa navegación implícita: outcome="producto" en h:link abre producto.xhtml).
+    -->
+    <navigation-rule>
+        <from-view-id>/inventario/*</from-view-id>
+        <navigation-case>
+            <from-outcome>listaProductos</from-outcome>
+            <to-view-id>/inventario/productos.xhtml</to-view-id>
+            <redirect/>
+        </navigation-case>
+        <navigation-case>
+            <from-outcome>listaEntradas</from-outcome>
+            <to-view-id>/inventario/entradas.xhtml</to-view-id>
+            <redirect/>
+        </navigation-case>
+    </navigation-rule>
+    <navigation-rule>
+        <from-view-id>/inventario/entrada-nueva.xhtml</from-view-id>
+        <navigation-case>
+            <from-outcome>verEntrada</from-outcome>
+            <to-view-id>/inventario/entrada.xhtml</to-view-id>
+            <redirect>
+                <redirect-param>
+                    <name>id</name>
+                    <value>#{entradaNuevaBean.idRegistrada}</value>
+                </redirect-param>
+            </redirect>
+        </navigation-case>
+    </navigation-rule>
+</faces-config>

@@ -1,0 +1,23 @@
+<!--
+    Mensajes globales de JSF (FacesMessage sin componente) como alertas de Bootstrap.
+    Severidad: ordinal 0 = INFO (éxito), 1 = WARN (aviso), 2 = ERROR.
+    data-flash hace que app.js también los muestre con SweetAlert2 al cargar la página completa.
+    El id "mensajes" permite actualizarlos por AJAX: <f:ajax render=":mensajes"/>.
+    Los errores de cada campo se muestran junto al campo con <h:message for="...">.
+-->
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="jakarta.faces.passthrough">
+    <h:panelGroup id="mensajes" layout="block">
+        <ui:repeat value="#{facesContext.getMessageList(null)}" var="m">
+            <h:panelGroup layout="block" p:role="alert"
+                          styleClass="alert #{m.severity.ordinal == 0 ? 'alert-success' : (m.severity.ordinal == 1 ? 'alert-warning' : 'alert-danger')}"
+                          p:data-flash="#{m.severity.ordinal == 0 ? 'success' : (m.severity.ordinal == 1 ? 'warning' : 'error')}"
+                          p:data-texto="#{m.summary}">
+                <i class="bi #{m.severity.ordinal == 0 ? 'bi-check-circle' : (m.severity.ordinal == 1 ? 'bi-exclamation-triangle' : 'bi-x-circle')}"></i>
+                #{m.summary}
+            </h:panelGroup>
+        </ui:repeat>
+    </h:panelGroup>
+</ui:composition>

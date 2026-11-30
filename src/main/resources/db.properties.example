@@ -5,3 +5,6 @@ db.usuario=root
 db.clave=CAMBIAR_POR_TU_CLAVE
 # Tipo de base de datos que usa DAOFactory para elegir las implementaciones DAO (Factory Method)
 db.tipo=mysql
+# OPCIONAL (GlassFish): nombre JNDI del pool de conexiones creado en el servidor (ver README).
+# Si se define y existe, se usa el pool; si no, se usa db.url / db.usuario / db.clave.
+#db.jndi=jdbc/ferreteria

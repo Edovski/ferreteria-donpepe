@@ -1,5 +1,7 @@
 package pe.utp.ferreteria.dto;
 
+import jakarta.json.bind.annotation.JsonbPropertyOrder;
+import jakarta.json.bind.annotation.JsonbTransient;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -9,6 +11,8 @@ import java.time.format.DateTimeFormatter;
  * Patrón DTO: un producto del inventario. Dinero en BigDecimal (nunca double).
  * stock y stockMinimo son Integer (no int) para distinguir "campo vacío" (null) de cero en el formulario (RN02).
  */
+@JsonbPropertyOrder({"idProducto", "codigo", "nombre", "idCategoria", "nombreCategoria", "marca", "unidadMedida",
+        "precioVenta", "stock", "stockMinimo", "stockBajo", "estado", "fechaRegistro"})
 public class ProductoDTO implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -37,11 +41,13 @@ public class ProductoDTO implements Serializable {
     }
 
     /** RN10: un producto dado de baja no se vende. Para EL: ${p.activo} */
+    @JsonbTransient
     public boolean isActivo() {
         return "ACTIVO".equals(estado);
     }
 
     /** Fecha de registro como texto (fmt:formatDate no acepta LocalDateTime). */
+    @JsonbTransient
     public String getFechaTexto() {
         return fechaRegistro == null ? "" : fechaRegistro.format(FORMATO_FECHA);
     }
@@ -104,6 +110,8 @@ public class ProductoDTO implements Serializable {
         this.unidadMedida = unidadMedida;
     }
 
+    /** API REST: el costo es dato interno, no se publica en el JSON (sí se recibe al crear o editar). */
+    @JsonbTransient
     public BigDecimal getPrecioCompra() {
         return precioCompra;
     }
