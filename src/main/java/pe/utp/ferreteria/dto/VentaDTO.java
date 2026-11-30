@@ -1,5 +1,6 @@
 package pe.utp.ferreteria.dto;
 
+import jakarta.json.bind.annotation.JsonbTransient;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -31,6 +32,7 @@ public class VentaDTO implements Serializable {
     }
 
     /** Fecha como texto (fmt:formatDate no acepta LocalDateTime). */
+    @JsonbTransient
     public String getFechaTexto() {
         return fecha == null ? "" : fecha.format(FORMATO_FECHA);
     }

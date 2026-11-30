@@ -1,0 +1,53 @@
+<!--
+    Menú de módulos para las páginas JSF (equivale a comun/menu.jspf de las JSP).
+    rendered="#{...}" muestra cada opción según el rol del usuario en sesión.
+    Los módulos JSP (inicio, ventas, usuarios) se enlazan con su ruta de Servlet; los de JSF con h:link
+    (navegación implícita: outcome = nombre de la vista, sin la extensión .xhtml).
+-->
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:ui="jakarta.faces.facelets">
+    <ui:param name="u" value="#{sessionScope.usuarioLogueado}"/>
+    <ui:param name="inventario" value="#{u.administrador or u.encargadoInventario}"/>
+    <ui:param name="ventas" value="#{u.administrador or u.vendedor}"/>
+    <nav class="menu-modulos border-bottom">
+        <div class="container">
+            <ul class="nav">
+                <li class="nav-item">
+                    <a class="nav-link" href="#{request.contextPath}/inicio"><i class="bi bi-speedometer2"></i> #{msg['menu.inicio']}</a>
+                </li>
+                <li class="nav-item">
+                    <h:link outcome="/inventario/productos" styleClass="nav-link #{modulo == 'productos' ? 'active' : ''}">
+                        <i class="bi bi-box-seam"></i> #{msg['menu.productos']}</h:link>
+                </li>
+                <h:panelGroup rendered="#{inventario}">
+                    <li class="nav-item">
+                        <h:link outcome="/inventario/categorias" styleClass="nav-link #{modulo == 'categorias' ? 'active' : ''}">
+                            <i class="bi bi-tags"></i> #{msg['menu.categorias']}</h:link>
+                    </li>
+                    <li class="nav-item">
+                        <h:link outcome="/inventario/proveedores" styleClass="nav-link #{modulo == 'proveedores' ? 'active' : ''}">
+                            <i class="bi bi-truck"></i> #{msg['menu.proveedores']}</h:link>
+                    </li>
+                    <li class="nav-item">
+                        <h:link outcome="/inventario/entradas" styleClass="nav-link #{modulo == 'entradas' ? 'active' : ''}">
+                            <i class="bi bi-box-arrow-in-down"></i> #{msg['menu.entradas']}</h:link>
+                    </li>
+                </h:panelGroup>
+                <h:panelGroup rendered="#{ventas}">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#{request.contextPath}/ventas"><i class="bi bi-cart-plus"></i> #{msg['menu.nuevaVenta']}</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#{request.contextPath}/ventas?accion=listar"><i class="bi bi-receipt"></i> #{msg['menu.ventas']}</a>
+                    </li>
+                </h:panelGroup>
+                <h:panelGroup rendered="#{u.administrador}">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#{request.contextPath}/usuarios"><i class="bi bi-people"></i> #{msg['menu.usuarios']}</a>
+                    </li>
+                </h:panelGroup>
+            </ul>
+        </div>
+    </nav>
+</ui:composition>

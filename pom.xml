@@ -6,9 +6,9 @@
 
     <groupId>pe.utp</groupId>
     <artifactId>ferreteria-donpepe</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>1.0</version>
     <packaging>war</packaging>
-    <name>Ferreteria Don Pepe - Inventario y Ventas</name>
+    <name>Ferreteria Don Pepe - Inventario y Ventas (Proyecto Final)</name>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
@@ -17,40 +17,19 @@
     </properties>
 
     <dependencies>
-        <!-- Jakarta EE 10: las provee el servidor (Tomcat 10.1 / GlassFish 7) -->
+        <!--
+            Jakarta EE 10 Platform completa: Servlet 6.0, Pages (JSP) 3.1, EL 5.0, JSTL 3.0, Faces (JSF) 4.0,
+            CDI 4.0, RESTful Web Services (JAX-RS) 3.1 y JSON Binding 3.0.
+            scope "provided": las trae el servidor de aplicaciones Eclipse GlassFish 7.1, no van dentro del WAR.
+        -->
         <dependency>
-            <groupId>jakarta.servlet</groupId>
-            <artifactId>jakarta.servlet-api</artifactId>
-            <version>6.0.0</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>jakarta.servlet.jsp</groupId>
-            <artifactId>jakarta.servlet.jsp-api</artifactId>
-            <version>3.1.1</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>jakarta.el</groupId>
-            <artifactId>jakarta.el-api</artifactId>
-            <version>5.0.1</version>
+            <groupId>jakarta.platform</groupId>
+            <artifactId>jakarta.jakartaee-api</artifactId>
+            <version>10.0.0</version>
             <scope>provided</scope>
         </dependency>
 
-        <!-- JSTL 3.0 (Jakarta EE 10). Tomcat NO la trae, por eso va en compile (mismas versiones que los laboratorios) -->
-        <dependency>
-            <groupId>jakarta.servlet.jsp.jstl</groupId>
-            <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
-            <version>3.0.2</version>
-            <scope>compile</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.glassfish.web</groupId>
-            <artifactId>jakarta.servlet.jsp.jstl</artifactId>
-            <version>3.0.1</version>
-        </dependency>
-
-        <!-- Driver MySQL (misma versión que los laboratorios) -->
+        <!-- Driver MySQL (misma versión que los laboratorios). GlassFish no lo incluye: va dentro del WAR. -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>

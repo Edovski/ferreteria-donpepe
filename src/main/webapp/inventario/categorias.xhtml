@@ -1,0 +1,77 @@
+<!--
+    Categorías en JSF: h:dataTable + formulario en la misma página (bean @ViewScoped).
+    Editar pasa la fila al método del bean: #{categoriaBean.editar(c)} (EL de métodos con parámetros).
+-->
+<ui:composition template="/WEB-INF/plantillas/plantilla.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="jakarta.faces.passthrough">
+    <ui:param name="modulo" value="categorias"/>
+    <ui:define name="titulo">#{msg['categorias.titulo']}</ui:define>
+    <ui:define name="contenido">
+        <h1 class="h3 titulo-pagina mb-3">#{msg['categorias.titulo']}</h1>
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <h:form id="formLista" styleClass="card">
+                    <div class="table-responsive">
+                        <h:dataTable value="#{categoriaBean.categorias}" var="c" styleClass="table table-hover align-middle mb-0"
+                                     columnClasses="fw-semibold,,,text-end text-nowrap">
+                            <h:column>
+                                <f:facet name="header">#{msg['categoria.nombre']}</f:facet>
+                                #{c.nombre}
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">#{msg['categoria.descripcion']}</f:facet>
+                                #{empty c.descripcion ? '—' : c.descripcion}
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">#{msg['comun.estado']}</f:facet>
+                                <h:outputText value="#{c.estado}" styleClass="badge #{c.activa ? 'text-bg-success' : 'text-bg-secondary'}"/>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">#{msg['comun.acciones']}</f:facet>
+                                <h:commandButton value="#{msg['comun.editar']}" action="#{categoriaBean.editar(c)}"
+                                                 styleClass="btn btn-sm btn-outline-primary me-1"/>
+                                <h:commandButton value="#{c.activa ? msg['comun.desactivar'] : msg['comun.activar']}"
+                                                 action="#{categoriaBean.cambiarEstado(c)}"
+                                                 styleClass="btn btn-sm #{c.activa ? 'btn-outline-danger' : 'btn-outline-success'}"
+                                                 p:data-confirmar-clic="#{msg['comun.confirmarEstado']} #{c.nombre}?"/>
+                            </h:column>
+                        </h:dataTable>
+                    </div>
+                </h:form>
+            </div>
+            <div class="col-lg-4">
+                <h:form id="formCategoria" styleClass="card" p:novalidate="novalidate">
+                    <div class="card-header fw-semibold">
+                        #{categoriaBean.editando ? msg['categoria.editar'] : msg['categoria.nueva']}
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <h:outputLabel for="nombre" value="#{msg['categoria.nombre']} *" styleClass="form-label"/>
+                            <h:inputText id="nombre" value="#{categoriaBean.categoria.nombre}" styleClass="form-control"
+                                         required="true" requiredMessage="#{msg['validacion.requerido']}">
+                                <f:validateLength maximum="60"/>
+                            </h:inputText>
+                            <h:message for="nombre" styleClass="invalid-feedback d-block"/>
+                        </div>
+                        <div class="mb-3">
+                            <h:outputLabel for="descripcion" value="#{msg['categoria.descripcion']}" styleClass="form-label"/>
+                            <h:inputTextarea id="descripcion" value="#{categoriaBean.categoria.descripcion}" styleClass="form-control" rows="3">
+                                <f:validateLength maximum="200"/>
+                            </h:inputTextarea>
+                            <h:message for="descripcion" styleClass="invalid-feedback d-block"/>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2">
+                        <h:commandButton value="#{msg['comun.cancelar']}" action="#{categoriaBean.nueva}" immediate="true"
+                                         styleClass="btn btn-outline-secondary" rendered="#{categoriaBean.editando}"/>
+                        <h:commandButton value="#{msg['comun.guardar']}" action="#{categoriaBean.guardar}" styleClass="btn btn-primario"/>
+                    </div>
+                </h:form>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>

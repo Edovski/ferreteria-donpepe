@@ -6,6 +6,10 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
+import java.util.logging.Logger;
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
+import javax.sql.DataSource;
 
 /**
  * Patrón SINGLETON: una sola instancia que guarda la configuración de la conexión (leída de db.properties).
@@ -13,10 +17,17 @@ import java.util.Properties;
  * Importante: el Singleton es el "configurador", NO una conexión compartida. Cada llamada a
  * getConexion() entrega una conexión NUEVA, porque en una aplicación web varios usuarios trabajan
  * a la vez. Quien pide la conexión la cierra (try-with-resources).
+ *
+ * Despliegue en GlassFish (consideraciones de despliegue): si db.properties trae db.jndi (por ejemplo,
+ * jdbc/ferreteria), las conexiones salen del POOL DE CONEXIONES del servidor (un DataSource buscado por
+ * JNDI), que reutiliza conexiones abiertas y es más rápido. Si no, se usa DriverManager como en los
+ * laboratorios. Las capas superiores (DAO, Fachadas) no cambian en ningún caso.
  */
 public final class ConexionBD {
 
     private static final String ARCHIVO_CONFIG = "db.properties";
+
+    private static final Logger LOG = Logger.getLogger(ConexionBD.class.getName());
 
     private static ConexionBD instancia;
 
@@ -24,6 +35,7 @@ public final class ConexionBD {
     private final String usuario;
     private final String clave;
     private final String tipoBD;
+    private final DataSource dataSource;   // null = DriverManager
 
     private ConexionBD() {
         Properties props = new Properties();
@@ -37,8 +49,9 @@ public final class ConexionBD {
             throw new IllegalStateException("No se pudo leer db.properties.", e);
         }
 
-        url = obligatorio(props, "db.url");
-        usuario = obligatorio(props, "db.usuario");
+        dataSource = buscarDataSource(props.getProperty("db.jndi"));
+        url = dataSource != null ? null : obligatorio(props, "db.url");
+        usuario = dataSource != null ? null : obligatorio(props, "db.usuario");
         clave = props.getProperty("db.clave", "");
         tipoBD = props.getProperty("db.tipo", "mysql").trim().toLowerCase();
 
@@ -59,7 +72,26 @@ public final class ConexionBD {
 
     /** Devuelve una conexión NUEVA cada vez. Quien la pide la cierra (try-with-resources). */
     public Connection getConexion() throws SQLException {
-        return DriverManager.getConnection(url, usuario, clave);
+        return dataSource != null ? dataSource.getConnection() : DriverManager.getConnection(url, usuario, clave);
+    }
+
+    /** true si las conexiones vienen del pool del servidor (JNDI). */
+    public boolean isUsaPoolDelServidor() {
+        return dataSource != null;
+    }
+
+    private static DataSource buscarDataSource(String nombreJndi) {
+        if (nombreJndi == null || nombreJndi.isBlank()) {
+            return null;
+        }
+        try {
+            DataSource ds = (DataSource) new InitialContext().lookup(nombreJndi.trim());
+            LOG.info("Conexiones desde el pool del servidor: " + nombreJndi);
+            return ds;
+        } catch (NamingException e) {
+            LOG.warning("No se encontró el recurso JNDI " + nombreJndi + "; se usará DriverManager (db.url).");
+            return null;
+        }
     }
 
     /** Valor de db.tipo ("mysql" si no está definido). Lo usa DAOFactory. */
