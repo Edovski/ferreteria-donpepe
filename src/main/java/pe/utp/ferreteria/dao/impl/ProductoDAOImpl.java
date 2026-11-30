@@ -158,6 +158,16 @@ public class ProductoDAOImpl implements ProductoDAO {
         }
     }
 
+    @Override
+    public boolean aumentarStock(Connection cn, int idProducto, int cantidad) throws SQLException {
+        String sql = "UPDATE producto SET stock = stock + ? WHERE id_producto = ? AND estado = 'ACTIVO'";
+        try (PreparedStatement ps = cn.prepareStatement(sql)) {   // la conexión NO se cierra aquí
+            ps.setInt(1, cantidad);
+            ps.setInt(2, idProducto);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
     // ---------------------------------------------------------------- apoyo
 
     @FunctionalInterface

@@ -1,5 +1,6 @@
 package pe.utp.ferreteria.dto;
 
+import jakarta.json.bind.annotation.JsonbTransient;
 import java.io.Serializable;
 
 /** Patrón DTO: una categoría de productos (Herramientas manuales, Electricidad, ...). */
@@ -16,6 +17,7 @@ public class CategoriaDTO implements Serializable {
     }
 
     /** Para EL: ${cat.activa} */
+    @JsonbTransient
     public boolean isActiva() {
         return "ACTIVO".equals(estado);
     }

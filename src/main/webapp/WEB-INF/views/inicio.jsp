@@ -67,7 +67,7 @@
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
             <span class="fw-semibold"><i class="bi bi-exclamation-triangle text-warning"></i> Productos con stock bajo</span>
             <c:if test="${not usuario.vendedor}">
-                <a href="<c:url value='/productos'/>" class="btn btn-sm btn-outline-primary">Ir a productos</a>
+                <a href="<c:url value='/inventario/productos.xhtml'/>" class="btn btn-sm btn-outline-primary">Ir a productos</a>
             </c:if>
         </div>
         <c:choose>

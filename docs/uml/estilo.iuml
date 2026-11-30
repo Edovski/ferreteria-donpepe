@@ -1,0 +1,31 @@
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 11
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #1E2761
+skinparam ArrowFontSize 10
+skinparam ArrowFontColor #1E2761
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1E2761
+  HeaderBackgroundColor #E8ECF7
+  FontStyle bold
+  FontColor #1E2761
+  AttributeFontColor #1f2433
+  StereotypeFontColor #B57300
+  StereotypeFontSize 10
+}
+skinparam package {
+  BackgroundColor #F6F8FD
+  BorderColor #9AA6CF
+  FontColor #1E2761
+  FontSize 13
+  FontStyle bold
+}
+skinparam note {
+  BackgroundColor #FFF6E0
+  BorderColor #F4A300
+  FontSize 10
+}
+hide empty members

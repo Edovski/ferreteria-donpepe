@@ -44,4 +44,10 @@ public interface ProductoDAO {
      * Valida y descuenta en una sola sentencia; false = no había stock suficiente (RN06).
      */
     boolean descontarStock(Connection cn, int idProducto, int cantidad) throws SQLException;
+
+    /**
+     * Transaccional (RN04): suma la cantidad que ingresa al almacén. Solo productos ACTIVOS;
+     * false = el producto no existe o está dado de baja.
+     */
+    boolean aumentarStock(Connection cn, int idProducto, int cantidad) throws SQLException;
 }

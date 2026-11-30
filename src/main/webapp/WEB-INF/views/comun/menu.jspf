@@ -1,6 +1,6 @@
 <%-- Menú de módulos según el rol del usuario (<c:if> + EL sobre sessionScope.usuarioLogueado).
      Cada página marca su opción con <c:set var="modulo" value="productos"/> (inicio, usuarios,
-     categorias, productos, nuevaVenta, ventas). --%>
+     nuevaVenta, ventas). Los enlaces de inventario llevan a las páginas JSF.. --%>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:if test="${not empty sessionScope.usuarioLogueado}">
     <c:set var="usuarioMenu" value="${sessionScope.usuarioLogueado}"/>
@@ -11,14 +11,23 @@
                     <a class="nav-link ${modulo == 'inicio' ? 'active' : ''}" href="<c:url value='/inicio'/>">
                         <i class="bi bi-speedometer2"></i> Inicio</a>
                 </li>
+                <%-- Inventario: módulo hecho con JSF (páginas .xhtml en /inventario) --%>
                 <li class="nav-item">
-                    <a class="nav-link ${modulo == 'productos' ? 'active' : ''}" href="<c:url value='/productos'/>">
+                    <a class="nav-link" href="<c:url value='/inventario/productos.xhtml'/>">
                         <i class="bi bi-box-seam"></i> Productos</a>
                 </li>
                 <c:if test="${usuarioMenu.administrador or usuarioMenu.encargadoInventario}">
                     <li class="nav-item">
-                        <a class="nav-link ${modulo == 'categorias' ? 'active' : ''}" href="<c:url value='/categorias'/>">
+                        <a class="nav-link" href="<c:url value='/inventario/categorias.xhtml'/>">
                             <i class="bi bi-tags"></i> Categorías</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="<c:url value='/inventario/proveedores.xhtml'/>">
+                            <i class="bi bi-truck"></i> Proveedores</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="<c:url value='/inventario/entradas.xhtml'/>">
+                            <i class="bi bi-box-arrow-in-down"></i> Entradas</a>
                     </li>
                 </c:if>
                 <c:if test="${usuarioMenu.administrador or usuarioMenu.vendedor}">

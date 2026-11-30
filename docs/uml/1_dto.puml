@@ -1,0 +1,132 @@
+@startuml
+!include estilo.iuml
+package "pe.utp.ferreteria.dto  (patrón DTO · todas implementan java.io.Serializable)" {
+class RolDTO {
+  - idRol : int
+  - nombre : String
+  - descripcion : String
+}
+class UsuarioDTO {
+  - idUsuario : int
+  - nombres : String
+  - apellidos : String
+  - username : String
+  - idRol : int
+  - nombreRol : String
+  - estado : String
+  - fechaRegistro : LocalDateTime
+  + getNombreCompleto() : String
+  + isAdministrador() : boolean
+  + isEncargadoInventario() : boolean
+  + isVendedor() : boolean
+}
+class CategoriaDTO {
+  - idCategoria : int
+  - nombre : String
+  - descripcion : String
+  - estado : String
+  + isActiva() : boolean
+}
+class ProductoDTO {
+  - idProducto : int
+  - codigo : String
+  - nombre : String
+  - idCategoria : int
+  - nombreCategoria : String
+  - marca : String
+  - unidadMedida : String
+  - precioCompra : BigDecimal
+  - precioVenta : BigDecimal
+  - stock : Integer
+  - stockMinimo : Integer
+  - estado : String
+  - fechaRegistro : LocalDateTime
+  + isStockBajo() : boolean
+  + isActivo() : boolean
+}
+class ClienteDTO {
+  - idCliente : int
+  - tipoDocumento : String
+  - numeroDocumento : String
+  - nombre : String
+  - telefono : String
+  + getDocumento() : String
+}
+class VentaDTO {
+  - idVenta : int
+  - numeroComprobante : String
+  - idCliente : int
+  - idUsuario : int
+  - fecha : LocalDateTime
+  - subtotal : BigDecimal
+  - igv : BigDecimal
+  - total : BigDecimal
+  - estado : String
+  - detalles : List<DetalleVentaDTO>
+}
+class DetalleVentaDTO {
+  - idProducto : int
+  - codigoProducto : String
+  - cantidad : int
+  - precioUnitario : BigDecimal
+  - subtotal : BigDecimal
+  + recalcularSubtotal() : void
+}
+class CarritoDTO {
+  - items : List<DetalleVentaDTO>
+  - subtotal : BigDecimal
+  - igv : BigDecimal
+  - total : BigDecimal
+  + isVacio() : boolean
+  + buscarItem(idProducto : int) : DetalleVentaDTO
+}
+class ProveedorDTO {
+  - idProveedor : int
+  - ruc : String
+  - razonSocial : String
+  - telefono : String
+  - email : String
+  - direccion : String
+  - estado : String
+  + isActivo() : boolean
+}
+class EntradaDTO {
+  - idEntrada : int
+  - idProveedor : int
+  - idUsuario : int
+  - nroDocumento : String
+  - fecha : LocalDateTime
+  - total : BigDecimal
+  - detalles : List<DetalleEntradaDTO>
+  + getTotalUnidades() : int
+  + buscarDetalle(idProducto : int) : DetalleEntradaDTO
+}
+class DetalleEntradaDTO {
+  - idProducto : int
+  - codigoProducto : String
+  - cantidad : int
+  - costoUnitario : BigDecimal
+  - subtotal : BigDecimal
+  + recalcularSubtotal() : void
+}
+class ResumenInicioDTO {
+  - productosActivos : int
+  - productosStockBajo : int
+  - ventasHoy : int
+  - montoVentasHoy : BigDecimal
+  - listaStockBajo : List<ProductoDTO>
+}
+}
+RolDTO "1" -- "0..*" UsuarioDTO : tiene >
+CategoriaDTO "1" -- "0..*" ProductoDTO : agrupa >
+ClienteDTO "1" -- "0..*" VentaDTO : compra >
+UsuarioDTO "1" -- "0..*" VentaDTO : registra >
+VentaDTO "1" *-- "1..*" DetalleVentaDTO : detalles
+CarritoDTO "1" o-- "0..*" DetalleVentaDTO : items
+DetalleVentaDTO "0..*" --> "1" ProductoDTO
+ProveedorDTO "1" -- "0..*" EntradaDTO : abastece >
+UsuarioDTO "1" -- "0..*" EntradaDTO : registra >
+EntradaDTO "1" *-- "1..*" DetalleEntradaDTO : detalles
+DetalleEntradaDTO "0..*" --> "1" ProductoDTO
+ResumenInicioDTO o-- "0..*" ProductoDTO : stock bajo
+@enduml

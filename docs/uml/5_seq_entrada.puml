@@ -1,0 +1,56 @@
+@startuml
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 12
+hide footbox
+skinparam maxMessageSize 150
+skinparam ParticipantPadding 4
+skinparam BoxPadding 2
+skinparam sequence {
+  ArrowColor #1E2761
+  LifeLineBorderColor #9AA6CF
+  ParticipantBorderColor #1E2761
+  ParticipantBackgroundColor #E8ECF7
+  ParticipantFontColor #1E2761
+  ActorBorderColor #1E2761
+  GroupBorderColor #F4A300
+  GroupBackgroundColor #FFF6E0
+}
+skinparam noteBackgroundColor #FFF6E0
+skinparam noteBorderColor #F4A300
+actor "Encargado de\ninventario" as U
+participant "entrada-nueva\n.xhtml" as V
+participant "FacesServlet" as FS
+participant "EntradaNueva\nBean" as B
+participant "Entrada\nFacadeImpl" as F
+participant "ConexionBD" as C
+participant "Entrada\nDAOImpl" as E
+participant "Producto\nDAOImpl" as P
+database "MySQL" as DB
+U -> V : clic "Registrar"\n(confirma)
+V -> FS : POST AJAX
+FS -> B : fases 1 a 4\n(valida y\nactualiza modelo)
+FS -> B : fase 5:\nregistrar()
+B -> F : registrarEntrada\n(borrador, usuario)
+F -> F : valida RN04 y\nproveedor activo
+F -> C : getConexion()
+F -> F : setAutoCommit(false)
+F -> E : insertar(cn, e)
+E -> DB : INSERT INTO entrada
+loop por cada detalle
+  F -> P : aumentarStock\n(cn, id, cantidad)
+  P -> DB : UPDATE producto\nSET stock = stock + ?
+  alt 0 filas (baja)
+    F -> F : rollback() y\nexcepción RN10
+  end
+  F -> E : insertarDetalle(cn, id, d)
+  E -> DB : INSERT INTO\ndetalle_entrada
+end
+F -> F : commit()
+F --> B : EntradaDTO registrada
+B -> B : mensaje en\nFlash
+B --> FS : "verEntrada"
+FS --> V : redirect a\nentrada.xhtml?id=N
+V --> U : detalle +\nmensaje de éxito
+@enduml

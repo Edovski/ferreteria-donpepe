@@ -1,0 +1,139 @@
+<!--
+    Nueva entrada de mercadería (RN04). Todo el armado es por AJAX (f:ajax) sobre un bean @ViewScoped:
+    - buscar productos y elegir uno (al elegirlo se propone su último precio de compra);
+    - agregar / quitar líneas del detalle;
+    - registrar: transacción que AUMENTA el stock y redirige al detalle (regla de navegación "verEntrada").
+    execute="..." indica qué campos se envían en cada petición AJAX y render="..." qué se vuelve a dibujar.
+-->
+<ui:composition template="/WEB-INF/plantillas/plantilla.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="jakarta.faces.passthrough">
+    <ui:param name="modulo" value="entradas"/>
+    <ui:define name="titulo">#{msg['entradas.nueva']}</ui:define>
+    <ui:define name="contenido">
+        <h1 class="h3 titulo-pagina mb-3">#{msg['entradas.nueva']}</h1>
+        <h:form id="formEntrada" p:novalidate="novalidate">
+            <div class="row g-4">
+                <!-- ============ IZQUIERDA: agregar productos ============ -->
+                <div class="col-lg-5">
+                    <h:panelGroup id="panelAgregar" layout="block" styleClass="card">
+                        <div class="card-header fw-semibold"><i class="bi bi-plus-circle"></i> #{msg['entrada.agregarProducto']}</div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <h:outputLabel for="filtro" value="#{msg['productos.buscar']}" styleClass="form-label"/>
+                                <h:inputText id="filtro" value="#{entradaNuevaBean.filtro}" styleClass="form-control" p:type="search"
+                                             p:autocomplete="off">
+                                    <f:ajax event="keyup" delay="400" listener="#{entradaNuevaBean.buscarProductos}" render="producto"/>
+                                </h:inputText>
+                            </div>
+                            <div class="mb-3">
+                                <h:outputLabel for="producto" value="#{msg['entrada.producto']}" styleClass="form-label"/>
+                                <h:selectOneMenu id="producto" value="#{entradaNuevaBean.idProducto}" styleClass="form-select">
+                                    <f:selectItem itemLabel="#{msg['comun.seleccione']}" itemValue="#{null}" noSelectionOption="true"/>
+                                    <f:selectItems value="#{entradaNuevaBean.resultados}" var="pr" itemValue="#{pr.idProducto}"
+                                                   itemLabel="#{pr.codigo} — #{pr.nombre} (stock #{pr.stock})"/>
+                                    <f:ajax event="change" listener="#{entradaNuevaBean.seleccionarProducto}" render="costo"/>
+                                </h:selectOneMenu>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <h:outputLabel for="cantidad" value="#{msg['entrada.cantidad']}" styleClass="form-label"/>
+                                    <h:inputText id="cantidad" value="#{entradaNuevaBean.cantidad}" styleClass="form-control"
+                                                 converterMessage="#{msg['validacion.entero']}" p:type="number" p:min="1"/>
+                                    <h:message for="cantidad" styleClass="invalid-feedback d-block"/>
+                                </div>
+                                <div class="col-6">
+                                    <h:outputLabel for="costo" value="#{msg['entrada.costo']} (S/)" styleClass="form-label"/>
+                                    <h:inputText id="costo" value="#{entradaNuevaBean.costo}" styleClass="form-control"
+                                                 converterMessage="#{msg['validacion.numero']}" p:type="number" p:step="0.01" p:min="0.01"/>
+                                    <h:message for="costo" styleClass="invalid-feedback d-block"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer text-end">
+                            <h:commandButton value="#{msg['entrada.agregar']}" action="#{entradaNuevaBean.agregar}" styleClass="btn btn-acento">
+                                <f:ajax execute="producto cantidad costo" render="panelAgregar panelDetalle :mensajes"/>
+                            </h:commandButton>
+                        </div>
+                    </h:panelGroup>
+                </div>
+
+                <!-- ============ DERECHA: cabecera y detalle ============ -->
+                <div class="col-lg-7">
+                    <h:panelGroup id="panelDetalle" layout="block" styleClass="card">
+                        <div class="card-header d-flex justify-content-between">
+                            <span class="fw-semibold"><i class="bi bi-box-arrow-in-down"></i> #{msg['entrada.detalle']}</span>
+                            <span class="badge text-bg-secondary">#{entradaNuevaBean.borrador.totalUnidades} #{msg['entrada.unidades']}</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-2 mb-3">
+                                <div class="col-md-7">
+                                    <h:outputLabel for="proveedor" value="#{msg['entrada.proveedor']} *" styleClass="form-label"/>
+                                    <h:selectOneMenu id="proveedor" value="#{entradaNuevaBean.borrador.idProveedor}" styleClass="form-select"
+                                                     required="true" requiredMessage="#{msg['validacion.requerido']}">
+                                        <f:selectItem itemLabel="#{msg['comun.seleccione']}" itemValue="#{null}" noSelectionOption="true"/>
+                                        <f:selectItems value="#{entradaNuevaBean.proveedores}" var="pv" itemValue="#{pv.idProveedor}"
+                                                       itemLabel="#{pv.razonSocial}"/>
+                                    </h:selectOneMenu>
+                                    <h:message for="proveedor" styleClass="invalid-feedback d-block"/>
+                                </div>
+                                <div class="col-md-5">
+                                    <h:outputLabel for="documento" value="#{msg['entrada.documento']}" styleClass="form-label"/>
+                                    <h:inputText id="documento" value="#{entradaNuevaBean.borrador.nroDocumento}" styleClass="form-control"
+                                                 maxlength="20" p:placeholder="F001-000123"/>
+                                </div>
+                            </div>
+                            <h:dataTable value="#{entradaNuevaBean.borrador.detalles}" var="d" styleClass="table table-sm align-middle"
+                                         rendered="#{not entradaNuevaBean.borrador.vacia}"
+                                         columnClasses=",text-end,text-end,text-end,text-end">
+                                <h:column>
+                                    <f:facet name="header">#{msg['entrada.producto']}</f:facet>
+                                    <span class="fw-semibold">#{d.codigoProducto}</span> #{d.nombreProducto}
+                                </h:column>
+                                <h:column>
+                                    <f:facet name="header">#{msg['entrada.cantidad']}</f:facet>
+                                    #{d.cantidad}
+                                </h:column>
+                                <h:column>
+                                    <f:facet name="header">#{msg['entrada.costo']}</f:facet>
+                                    <h:outputText value="#{d.costoUnitario}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText>
+                                </h:column>
+                                <h:column>
+                                    <f:facet name="header">#{msg['comun.subtotal']}</f:facet>
+                                    <h:outputText value="#{d.subtotal}"><f:convertNumber minFractionDigits="2" maxFractionDigits="2"/></h:outputText>
+                                </h:column>
+                                <h:column>
+                                    <h:commandLink action="#{entradaNuevaBean.quitar(d)}" styleClass="text-danger" title="#{msg['comun.quitar']}">
+                                        <i class="bi bi-trash"></i>
+                                        <f:ajax execute="@this" render=":formEntrada:panelDetalle"/>
+                                    </h:commandLink>
+                                </h:column>
+                            </h:dataTable>
+                            <h:panelGroup layout="block" styleClass="text-center text-secondary py-4" rendered="#{entradaNuevaBean.borrador.vacia}">
+                                #{msg['entrada.vacia']}
+                            </h:panelGroup>
+                        </div>
+                        <div class="card-footer d-flex justify-content-between align-items-center">
+                            <span class="fs-5">#{msg['comun.total']}:
+                                <strong><h:outputText value="#{entradaNuevaBean.borrador.total}">
+                                    <f:convertNumber type="currency" currencySymbol="S/" minFractionDigits="2"/>
+                                </h:outputText></strong>
+                            </span>
+                            <div class="d-flex gap-2">
+                                <h:button outcome="entradas" value="#{msg['comun.cancelar']}" styleClass="btn btn-outline-secondary"/>
+                                <h:commandButton value="#{msg['entrada.registrar']}" action="#{entradaNuevaBean.registrar}"
+                                                 styleClass="btn btn-primario" disabled="#{entradaNuevaBean.borrador.vacia}"
+                                                 p:data-confirmar-clic="#{msg['entrada.confirmar']}">
+                                    <f:ajax execute="proveedor documento" render="@form :mensajes"/>
+                                </h:commandButton>
+                            </div>
+                        </div>
+                    </h:panelGroup>
+                </div>
+            </div>
+        </h:form>
+    </ui:define>
+</ui:composition>

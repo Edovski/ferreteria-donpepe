@@ -1,0 +1,94 @@
+<!--
+    Entradas de mercadería (RN04): listado filtrado por fechas.
+    f:convertDateTime type="localDate" convierte el texto del input date en java.time.LocalDate.
+-->
+<ui:composition template="/WEB-INF/plantillas/plantilla.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="jakarta.faces.passthrough">
+    <ui:param name="modulo" value="entradas"/>
+    <ui:define name="titulo">#{msg['entradas.titulo']}</ui:define>
+    <ui:define name="contenido">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h1 class="h3 titulo-pagina mb-0">#{msg['entradas.titulo']}</h1>
+            <h:link outcome="entrada-nueva" styleClass="btn btn-acento">
+                <i class="bi bi-plus-lg"></i> #{msg['entradas.nueva']}
+            </h:link>
+        </div>
+
+        <h:form id="formEntradas">
+            <div class="row g-2 align-items-end mb-3">
+                <div class="col-auto">
+                    <h:outputLabel for="desde" value="#{msg['comun.desde']}" styleClass="form-label"/>
+                    <h:inputText id="desde" value="#{entradaListaBean.desde}" styleClass="form-control" p:type="date">
+                        <f:convertDateTime type="localDate" pattern="yyyy-MM-dd"/>
+                    </h:inputText>
+                </div>
+                <div class="col-auto">
+                    <h:outputLabel for="hasta" value="#{msg['comun.hasta']}" styleClass="form-label"/>
+                    <h:inputText id="hasta" value="#{entradaListaBean.hasta}" styleClass="form-control" p:type="date">
+                        <f:convertDateTime type="localDate" pattern="yyyy-MM-dd"/>
+                    </h:inputText>
+                </div>
+                <div class="col-auto">
+                    <h:commandButton value="#{msg['comun.filtrar']}" action="#{entradaListaBean.filtrar}" styleClass="btn btn-primario">
+                        <f:ajax execute="desde hasta" render="resultado :mensajes"/>
+                    </h:commandButton>
+                </div>
+            </div>
+
+            <h:panelGroup id="resultado" layout="block">
+                <p class="text-secondary mb-2">
+                    <h:outputFormat value="#{msg['entradas.resumen']}"><f:param value="#{entradaListaBean.lista.size()}"/></h:outputFormat>
+                    <strong>
+                        <h:outputText value="#{entradaListaBean.montoTotal}">
+                            <f:convertNumber type="currency" currencySymbol="S/" minFractionDigits="2"/>
+                        </h:outputText>
+                    </strong>
+                </p>
+                <div class="card">
+                    <div class="table-responsive">
+                        <h:dataTable value="#{entradaListaBean.lista}" var="e" styleClass="table table-hover align-middle mb-0"
+                                     columnClasses="fw-semibold,text-nowrap,,,text-end text-nowrap,text-end">
+                            <h:column>
+                                <f:facet name="header">N.°</f:facet>
+                                #{e.idEntrada}
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">#{msg['comun.fecha']}</f:facet>
+                                #{e.fechaTexto}
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">#{msg['entrada.proveedor']}</f:facet>
+                                #{e.razonSocialProveedor}
+                                <div class="small text-secondary">RUC #{e.rucProveedor}</div>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">#{msg['entrada.documento']}</f:facet>
+                                #{empty e.nroDocumento ? '—' : e.nroDocumento}
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">#{msg['comun.total']}</f:facet>
+                                <h:outputText value="#{e.total}">
+                                    <f:convertNumber type="currency" currencySymbol="S/" minFractionDigits="2"/>
+                                </h:outputText>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header"></f:facet>
+                                <h:link outcome="entrada" styleClass="btn btn-sm btn-outline-primary">
+                                    <f:param name="id" value="#{e.idEntrada}"/>
+                                    <i class="bi bi-eye"></i> #{msg['comun.ver']}
+                                </h:link>
+                            </h:column>
+                        </h:dataTable>
+                        <h:panelGroup layout="block" styleClass="text-center text-secondary py-4" rendered="#{empty entradaListaBean.lista}">
+                            #{msg['entradas.ninguna']}
+                        </h:panelGroup>
+                    </div>
+                </div>
+            </h:panelGroup>
+        </h:form>
+    </ui:define>
+</ui:composition>

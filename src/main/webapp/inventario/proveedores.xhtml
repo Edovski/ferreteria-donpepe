@@ -1,0 +1,99 @@
+<!--
+    Proveedores en JSF (Administrador y Encargado de inventario): lista + formulario en la misma página.
+-->
+<ui:composition template="/WEB-INF/plantillas/plantilla.xhtml"
+                xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="jakarta.faces.html"
+                xmlns:f="jakarta.faces.core"
+                xmlns:ui="jakarta.faces.facelets"
+                xmlns:p="jakarta.faces.passthrough">
+    <ui:param name="modulo" value="proveedores"/>
+    <ui:define name="titulo">#{msg['proveedores.titulo']}</ui:define>
+    <ui:define name="contenido">
+        <h1 class="h3 titulo-pagina mb-3">#{msg['proveedores.titulo']}</h1>
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <h:form id="formLista" styleClass="card">
+                    <div class="table-responsive">
+                        <h:dataTable value="#{proveedorBean.proveedores}" var="pr" styleClass="table table-hover align-middle mb-0"
+                                     columnClasses="text-nowrap,,,,text-end text-nowrap">
+                            <h:column>
+                                <f:facet name="header">#{msg['proveedor.ruc']}</f:facet>
+                                #{pr.ruc}
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">#{msg['proveedor.razonSocial']}</f:facet>
+                                <span class="fw-semibold">#{pr.razonSocial}</span>
+                                <h:panelGroup layout="block" styleClass="small text-secondary" rendered="#{not empty pr.direccion}">
+                                    #{pr.direccion}
+                                </h:panelGroup>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">#{msg['proveedor.contacto']}</f:facet>
+                                #{pr.telefono}
+                                <h:panelGroup layout="block" styleClass="small" rendered="#{not empty pr.email}">#{pr.email}</h:panelGroup>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">#{msg['comun.estado']}</f:facet>
+                                <h:outputText value="#{pr.estado}" styleClass="badge #{pr.activo ? 'text-bg-success' : 'text-bg-secondary'}"/>
+                            </h:column>
+                            <h:column>
+                                <f:facet name="header">#{msg['comun.acciones']}</f:facet>
+                                <h:commandButton value="#{msg['comun.editar']}" action="#{proveedorBean.editar(pr)}"
+                                                 styleClass="btn btn-sm btn-outline-primary me-1"/>
+                                <h:commandButton value="#{pr.activo ? msg['comun.desactivar'] : msg['comun.activar']}"
+                                                 action="#{proveedorBean.cambiarEstado(pr)}"
+                                                 styleClass="btn btn-sm #{pr.activo ? 'btn-outline-danger' : 'btn-outline-success'}"
+                                                 p:data-confirmar-clic="#{msg['comun.confirmarEstado']} #{pr.razonSocial}?"/>
+                            </h:column>
+                        </h:dataTable>
+                    </div>
+                </h:form>
+            </div>
+            <div class="col-lg-4">
+                <h:form id="formProveedor" styleClass="card" p:novalidate="novalidate">
+                    <div class="card-header fw-semibold">
+                        #{proveedorBean.editando ? msg['proveedor.editar'] : msg['proveedor.nuevo']}
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <h:outputLabel for="ruc" value="#{msg['proveedor.ruc']} *" styleClass="form-label"/>
+                            <h:inputText id="ruc" value="#{proveedorBean.proveedor.ruc}" styleClass="form-control" maxlength="11"
+                                         required="true" requiredMessage="#{msg['validacion.requerido']}"
+                                         validatorMessage="#{msg['validacion.ruc']}" p:inputmode="numeric">
+                                <f:validateRegex pattern="\d{11}"/>
+                            </h:inputText>
+                            <h:message for="ruc" styleClass="invalid-feedback d-block"/>
+                        </div>
+                        <div class="mb-3">
+                            <h:outputLabel for="razon" value="#{msg['proveedor.razonSocial']} *" styleClass="form-label"/>
+                            <h:inputText id="razon" value="#{proveedorBean.proveedor.razonSocial}" styleClass="form-control"
+                                         required="true" requiredMessage="#{msg['validacion.requerido']}">
+                                <f:validateLength maximum="150"/>
+                            </h:inputText>
+                            <h:message for="razon" styleClass="invalid-feedback d-block"/>
+                        </div>
+                        <div class="mb-3">
+                            <h:outputLabel for="telefono" value="#{msg['proveedor.telefono']}" styleClass="form-label"/>
+                            <h:inputText id="telefono" value="#{proveedorBean.proveedor.telefono}" styleClass="form-control" maxlength="15"/>
+                        </div>
+                        <div class="mb-3">
+                            <h:outputLabel for="email" value="#{msg['proveedor.email']}" styleClass="form-label"/>
+                            <h:inputText id="email" value="#{proveedorBean.proveedor.email}" styleClass="form-control" maxlength="100"
+                                         p:type="email"/>
+                        </div>
+                        <div class="mb-3">
+                            <h:outputLabel for="direccion" value="#{msg['proveedor.direccion']}" styleClass="form-label"/>
+                            <h:inputText id="direccion" value="#{proveedorBean.proveedor.direccion}" styleClass="form-control" maxlength="200"/>
+                        </div>
+                    </div>
+                    <div class="card-footer d-flex justify-content-end gap-2">
+                        <h:commandButton value="#{msg['comun.cancelar']}" action="#{proveedorBean.nuevo}" immediate="true"
+                                         styleClass="btn btn-outline-secondary" rendered="#{proveedorBean.editando}"/>
+                        <h:commandButton value="#{msg['comun.guardar']}" action="#{proveedorBean.guardar}" styleClass="btn btn-primario"/>
+                    </div>
+                </h:form>
+            </div>
+        </div>
+    </ui:define>
+</ui:composition>

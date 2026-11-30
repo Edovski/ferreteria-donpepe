@@ -1,0 +1,110 @@
+@startuml
+!include estilo.iuml
+left to right direction
+skinparam nodesep 18
+skinparam ranksep 45
+package "controller  (Servlets · JSP)" as PS {
+class HttpServlet <<jakarta.servlet>>
+class LoginServlet
+class LogoutServlet
+class InicioServlet
+class UsuarioServlet
+class VentaServlet {
+  - facade : VentaFacade
+  # doGet(req, resp)
+  # doPost(req, resp)
+}
+}
+package "bean  (Managed Beans JSF · CDI)" as PB {
+abstract class BeanBase {
+  # texto(clave, args) : String
+  # exito(clave, args) : void
+  # error(mensaje) : void
+  # mantenerMensajes() : void
+  # usuarioActual() : UsuarioDTO
+  + isPuedeEditarInventario() : boolean
+}
+class ProductoBean <<@ViewScoped>> {
+  - inventario : InventarioFacade
+  - filtro : String
+  - primero : int
+  + buscar() : void
+  + darDeBaja(p : ProductoDTO) : void
+  + paginaSiguiente() : void
+}
+class ProductoFormBean <<@ViewScoped>> {
+  - id : Integer
+  - producto : ProductoDTO
+  + cargar() : String
+  + guardar() : String
+}
+class CategoriaBean <<@ViewScoped>>
+class ProveedorBean <<@ViewScoped>>
+class EntradaListaBean <<@ViewScoped>>
+class EntradaNuevaBean <<@ViewScoped>> {
+  - entradas : EntradaFacade
+  - borrador : EntradaDTO
+  + agregar() : void
+  + quitar(d) : void
+  + registrar() : String
+}
+class EntradaDetalleBean <<@RequestScoped>>
+class IdiomaBean <<@SessionScoped>> {
+  - locale : Locale
+  + cambiar(idioma) : String
+}
+class CicloVidaListener <<PhaseListener>>
+}
+package "api  (REST · JAX-RS · /api/v1)" as PA {
+class ApiAplicacion <<@ApplicationPath>>
+class ProductoResource <<@Path("productos")>> {
+  - inventario : InventarioFacade
+  + listar(q, categoria, estado, stockBajo) : List<ProductoDTO>
+  + obtener(id) : ProductoDTO
+  + crear(p) : Response
+  + actualizar(id, p) : ProductoDTO
+  + darDeBaja(id) : Response
+}
+class CategoriaResource <<@Path("categorias")>>
+class EntradaResource <<@Path("entradas")>>
+class VentaResource <<@Path("ventas")>>
+class ApiKeyFilter <<ContainerRequestFilter>>
+class CorsFilter <<ContainerResponseFilter>>
+class ErrorApiMapper <<ExceptionMapper>>
+}
+interface InventarioFacade <<Façade>>
+interface EntradaFacade <<Façade>>
+interface VentaFacade <<Façade>>
+interface UsuarioFacade <<Façade>>
+interface AutenticacionFacade <<Façade>>
+
+HttpServlet <|-- LoginServlet
+HttpServlet <|-- LogoutServlet
+HttpServlet <|-- InicioServlet
+HttpServlet <|-- UsuarioServlet
+HttpServlet <|-- VentaServlet
+LoginServlet --> AutenticacionFacade
+UsuarioServlet --> UsuarioFacade
+InicioServlet --> InventarioFacade
+VentaServlet --> VentaFacade
+
+BeanBase <|-- ProductoBean
+BeanBase <|-- ProductoFormBean
+BeanBase <|-- CategoriaBean
+BeanBase <|-- ProveedorBean
+BeanBase <|-- EntradaListaBean
+BeanBase <|-- EntradaNuevaBean
+BeanBase <|-- EntradaDetalleBean
+ProductoBean --> InventarioFacade : @Inject
+ProductoFormBean --> InventarioFacade : @Inject
+CategoriaBean --> InventarioFacade : @Inject
+ProveedorBean --> EntradaFacade : @Inject
+EntradaListaBean --> EntradaFacade : @Inject
+EntradaNuevaBean --> EntradaFacade : @Inject
+EntradaDetalleBean --> EntradaFacade : @Inject
+
+ProductoResource --> InventarioFacade : @Inject
+CategoriaResource --> InventarioFacade : @Inject
+EntradaResource --> EntradaFacade : @Inject
+VentaResource --> VentaFacade
+@enduml

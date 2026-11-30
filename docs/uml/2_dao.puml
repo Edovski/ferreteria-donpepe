@@ -1,0 +1,114 @@
+@startuml
+!include estilo.iuml
+skinparam nodesep 25
+skinparam ranksep 40
+package "config" {
+class ConexionBD <<Singleton>> {
+  - {static} instancia : ConexionBD
+  - url : String
+  - usuario : String
+  - clave : String
+  - tipoBD : String
+  - dataSource : DataSource
+  - ConexionBD()
+  + {static} getInstancia() : ConexionBD
+  + getConexion() : Connection
+  + getTipoBD() : String
+  + isUsaPoolDelServidor() : boolean
+}
+}
+package "factory" {
+class DAOFactory <<Factory Method>> {
+  - {static} TIPO_BD : String
+  + {static} crearUsuarioDAO() : UsuarioDAO
+  + {static} crearCategoriaDAO() : CategoriaDAO
+  + {static} crearProductoDAO() : ProductoDAO
+  + {static} crearClienteDAO() : ClienteDAO
+  + {static} crearVentaDAO() : VentaDAO
+  + {static} crearProveedorDAO() : ProveedorDAO
+  + {static} crearEntradaDAO() : EntradaDAO
+}
+}
+interface UsuarioDAO {
+  + buscarPorCredenciales(username, hash) : Optional<UsuarioDTO>
+  + listar() : List<UsuarioDTO>
+  + buscarPorId(id) : Optional<UsuarioDTO>
+  + existeUsername(username, excluirId) : boolean
+  + insertar(u, hash) : int
+  + actualizar(u) : boolean
+  + cambiarClave(id, hash) : boolean
+  + cambiarEstado(id, estado) : boolean
+  + contarAdministradoresActivos() : int
+}
+interface CategoriaDAO {
+  + listar() : List<CategoriaDTO>
+  + listarActivas() : List<CategoriaDTO>
+  + buscarPorId(id) : Optional<CategoriaDTO>
+  + existeNombre(nombre, excluirId) : boolean
+  + insertar(c) : int
+  + actualizar(c) : boolean
+  + cambiarEstado(id, estado) : boolean
+}
+interface ProductoDAO {
+  + listar(filtro, soloActivos) : List<ProductoDTO>
+  + buscarPorId(id) : Optional<ProductoDTO>
+  + existeCodigo(codigo, excluirId) : boolean
+  + insertar(p) : int
+  + actualizar(p) : boolean
+  + darDeBaja(id) : boolean
+  + listarStockBajo() : List<ProductoDTO>
+  + contarActivos() : int
+  + descontarStock(cn, id, cantidad) : boolean
+  + aumentarStock(cn, id, cantidad) : boolean
+}
+interface ClienteDAO {
+  + listar() : List<ClienteDTO>
+  + buscarPorId(id) : Optional<ClienteDTO>
+}
+interface VentaDAO {
+  + insertar(cn, v) : int
+  + asignarComprobante(cn, id, numero) : void
+  + insertarDetalle(cn, id, d) : void
+  + listar(desde, hasta) : List<VentaDTO>
+  + buscarPorIdConDetalle(id) : Optional<VentaDTO>
+  + contarVentasDelDia() : int
+  + montoVentasDelDia() : BigDecimal
+}
+interface ProveedorDAO {
+  + listar() : List<ProveedorDTO>
+  + listarActivos() : List<ProveedorDTO>
+  + buscarPorId(id) : Optional<ProveedorDTO>
+  + existeRuc(ruc, excluirId) : boolean
+  + insertar(p) : int
+  + actualizar(p) : boolean
+  + cambiarEstado(id, estado) : boolean
+}
+interface EntradaDAO {
+  + insertar(cn, e) : int
+  + insertarDetalle(cn, id, d) : void
+  + listar(desde, hasta) : List<EntradaDTO>
+  + buscarPorIdConDetalle(id) : Optional<EntradaDTO>
+}
+class UsuarioDAOImpl <<JDBC>>
+class CategoriaDAOImpl <<JDBC>>
+class ProductoDAOImpl <<JDBC>>
+class ClienteDAOImpl <<JDBC>>
+class VentaDAOImpl <<JDBC>>
+class ProveedorDAOImpl <<JDBC>>
+class EntradaDAOImpl <<JDBC>>
+UsuarioDAO <|.. UsuarioDAOImpl
+CategoriaDAO <|.. CategoriaDAOImpl
+ProductoDAO <|.. ProductoDAOImpl
+ClienteDAO <|.. ClienteDAOImpl
+VentaDAO <|.. VentaDAOImpl
+ProveedorDAO <|.. ProveedorDAOImpl
+EntradaDAO <|.. EntradaDAOImpl
+DAOFactory -[hidden]down- CategoriaDAO
+ConexionBD -[hidden]down- ProductoDAO
+UsuarioDAOImpl -[hidden]down- VentaDAO
+CategoriaDAOImpl -[hidden]down- ProveedorDAO
+ProveedorDAOImpl -[hidden]down- ClienteDAO
+ProductoDAOImpl -[hidden]down- EntradaDAO
+DAOFactory -right-> ConexionBD : getTipoBD()
+DAOFactory ..> UsuarioDAO : <<create>>\nnew XxxDAOImpl()
+@enduml

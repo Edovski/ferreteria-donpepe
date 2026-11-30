@@ -2,7 +2,7 @@
 --  Sistema Web de Gestión de Inventario y Control de Ventas
 --  Ferretería "Don Pepe"
 --  Script de creación de base de datos — MySQL 8
---  Curso: Desarrollo Web Integrado (UTP) — Avance del Proyecto Final 2
+--  Curso: Desarrollo Web Integrado (UTP) — Proyecto Final
 -- =====================================================================
 --  Cómo ejecutarlo:
 --    mysql -u root -p < ferreteria_donpepe.sql
@@ -94,7 +94,7 @@ CREATE TABLE proveedor (
   CONSTRAINT uq_proveedor_ruc UNIQUE (ruc)
 ) ENGINE = InnoDB;
 
--- Entradas de mercadería (módulo previsto para el Avance 3 — RN04)
+-- Entradas de mercadería (RN04): módulo JSF inventario/entradas.xhtml; aumentan el stock
 CREATE TABLE entrada (
   id_entrada     INT           NOT NULL AUTO_INCREMENT,
   id_proveedor   INT           NOT NULL,
